@@ -35,12 +35,14 @@ import { crmSettingsRouter } from './settings/settings.routes';
 import { crmTopbarRouter } from './topbar/topbar.routes';
 import { crmRecordsRouter } from './records/records.routes';
 import { crmWorkflowsRouter } from './workflows/workflows.routes';
+import { crmAiAutomationRouter } from './ai-automation/ai-automation.routes';
 
 export const crmRouter = Router();
 
 // ─── CRM Authentication & Staff Identity ─────────────────────────────────────
 crmRouter.use('/auth', crmAuthRouter);
 crmRouter.use(crmMeRouter);
+crmRouter.use(crmAiAutomationRouter);
 
 // Users list endpoint
 crmRouter.get('/users', async (_req, res) => {

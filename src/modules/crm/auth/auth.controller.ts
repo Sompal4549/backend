@@ -58,7 +58,10 @@ export const crmAuthController = {
           id: result.admin!.id,
           name: result.admin!.name,
           email: result.admin!.email,
-          role: result.admin!.role === 'superadmin' ? 'Super Admin' : 'Admin',
+          role:
+            result.admin!.role === 'superadmin'
+              ? 'Super Admin'
+              : (result.admin as any).crmRole || 'Admin',
         },
       });
     } catch (err) {
@@ -86,7 +89,10 @@ export const crmAuthController = {
           id: result.admin!.id,
           name: result.admin!.name,
           email: result.admin!.email,
-          role: result.admin!.role === 'superadmin' ? 'Super Admin' : 'Admin',
+          role:
+            result.admin!.role === 'superadmin'
+              ? 'Super Admin'
+              : (result.admin as any).crmRole || 'Admin',
         },
       });
     } catch (err) {

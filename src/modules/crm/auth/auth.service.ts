@@ -104,10 +104,15 @@ export const crmAuthService = {
     if (!user) return null;
 
     const isSuperAdmin = String(user.role) === String(ROLE.SUPERADMIN) || String(user.role) === 'superadmin';
+    const productAccess = (user as any).productAccess;
     const hasCrmAccess =
-      (user as any).crmAccess !== undefined
-        ? Boolean((user as any).crmAccess)
-        : (isSuperAdmin || (Array.isArray((user as any).permissions) && (user as any).permissions.includes('crm')));
+      productAccess === 'crm' || productAccess === 'both'
+        ? true
+        : productAccess === 'admin'
+          ? false
+          : (user as any).crmAccess !== undefined
+            ? Boolean((user as any).crmAccess)
+            : (isSuperAdmin || (Array.isArray((user as any).permissions) && (user as any).permissions.includes('crm')));
 
     if (!hasCrmAccess) {
       return null;

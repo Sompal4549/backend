@@ -485,20 +485,30 @@ crmTasksRouter.post('/:id/comments', async (req, res) => {
   try {
     const { CrmRecord } = await import('../../../models/crm-record.model');
     const tasksDoc = await CrmRecord.findOne({ key: 'tasks.companyTasks' });
-    if (tasksDoc?.data && Array.isArray(tasksDoc.data)) {
-      const task = tasksDoc.data.find((t: any) => t.id === id);
-      if (task) {
-        if (!Array.isArray(task.comments)) task.comments = [];
-        task.comments.push({
-          id: `cmt-${Date.now().toString().slice(-4)}`,
-          by: body.by || 'Vijay Sharma',
-          at: 'Just now',
-          text,
-        });
-        task.latestUpdate = { by: body.by || task.comments[task.comments.length - 1].by, at: 'Just now', text, tag: 'Comment' };
-        task.updatedAt = new Date().toISOString();
-        await CrmRecord.findOneAndUpdate({ key: 'tasks.companyTasks' }, { data: tasksDoc.data });
+    const list = tasksDoc?.data && Array.isArray(tasksDoc.data) ? tasksDoc.data : [...fullMyWorkOverview.companyTasks];
+    let task = list.find((t: any) => t.id === id);
+    if (!task) {
+      const fallback = fullMyWorkOverview.myPriorities.find((t: any) => t.id === id);
+      if (fallback) {
+        task = { ...fallback };
+        list.push(task);
       }
+    }
+    if (task) {
+      if (!Array.isArray(task.comments)) task.comments = [];
+      task.comments.push({
+        id: `cmt-${Date.now().toString().slice(-4)}`,
+        by: body.by || 'Vijay Sharma',
+        at: 'Just now',
+        text,
+      });
+      task.latestUpdate = { by: body.by || task.comments[task.comments.length - 1].by, at: 'Just now', text, tag: 'Comment' };
+      task.updatedAt = new Date().toISOString();
+      await CrmRecord.findOneAndUpdate(
+        { key: 'tasks.companyTasks' },
+        { $set: { data: list } },
+        { upsert: true },
+      );
     }
   } catch {}
   return successResponse(res, { id, comment: { text } }, 'Comment added', 201);

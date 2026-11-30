@@ -204,15 +204,22 @@ usersRouter.patch(
   '/admin/staff/:id/product-access',
   asyncHandler(async (req: Request, res: Response) => {
     const { productAccess } = req.body;
+    if (productAccess !== 'crm' && productAccess !== 'admin' && productAccess !== 'both') {
+      throw new AppError(400, 'Invalid productAccess value. Must be crm, admin, or both.');
+    }
     const user = await UserModel.findById(req.params.id);
     if (!user) throw new AppError(404, 'Staff member not found');
     user.productAccess = productAccess;
+    user.crmAccess = productAccess === 'crm' || productAccess === 'both';
+    user.adminAccess = productAccess === 'admin' || productAccess === 'both';
     await user.save();
     successResponse(
       res,
       {
         _id: String(user._id),
         productAccess: user.productAccess,
+        crmAccess: Boolean(user.crmAccess),
+        adminAccess: Boolean(user.adminAccess),
       },
       'Product access updated successfully'
     );

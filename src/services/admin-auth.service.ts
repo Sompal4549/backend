@@ -26,8 +26,22 @@ const formatAdminResponse = (user: UserDocument) => {
     role: adminRole,
     roleSlug: isSuper ? 'SUPER_ADMIN' : 'ADMIN',
     crmRole: user.crmRole || (isSuper ? 'Super Admin' : 'Admin Executive'),
-    crmAccess: user.crmAccess !== undefined ? Boolean(user.crmAccess) : isSuper,
-    adminAccess: user.adminAccess !== undefined ? Boolean(user.adminAccess) : true,
+    crmAccess:
+      user.productAccess === 'crm' || user.productAccess === 'both'
+        ? true
+        : user.productAccess === 'admin'
+          ? false
+          : user.crmAccess !== undefined
+            ? Boolean(user.crmAccess)
+            : isSuper,
+    adminAccess:
+      user.productAccess === 'admin' || user.productAccess === 'both'
+        ? true
+        : user.productAccess === 'crm'
+          ? false
+          : user.adminAccess !== undefined
+            ? Boolean(user.adminAccess)
+            : true,
     isTwoFactorEnabled: !!user.isTwoFactorEnabled,
     avatarUrl: user.avatar,
   };
