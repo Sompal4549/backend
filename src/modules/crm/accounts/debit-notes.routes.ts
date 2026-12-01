@@ -157,6 +157,20 @@ function normalizeDebitNotePayload(body: Record<string, any>) {
 
   return {
     ...body,
+    debitNoteDetails: {
+      ...details,
+      debitNoteNo: debitNoteNo || undefined,
+      debitNoteDate: details.debitNoteDate || body.debitNoteDate || '',
+      againstInvoiceNo: details.againstInvoiceNo || body.againstInvoiceNo || '',
+      againstInvoiceDate: details.againstInvoiceDate || body.againstInvoiceDate || '',
+      adjustmentType: details.adjustmentType || body.adjustmentType || 'Against Invoice',
+      originalInvoiceNo: details.originalInvoiceNo || body.originalInvoiceNo || '',
+      originalInvoiceDate: details.originalInvoiceDate || body.originalInvoiceDate || '',
+      placeOfSupply: details.placeOfSupply || body.placeOfSupply || 'Delhi (07)',
+      reasonHeading: details.reasonHeading || body.reasonHeading || 'Rate Difference',
+      reasonDetails: details.reasonDetails || body.reasonDetails || '',
+      copyType: details.copyType || body.copyType || 'ORIGINAL COPY',
+    },
     debitNoteNo: debitNoteNo || undefined,
     debitNoteDate: details.debitNoteDate || body.debitNoteDate || '',
     againstInvoiceNo: details.againstInvoiceNo || body.againstInvoiceNo || '',

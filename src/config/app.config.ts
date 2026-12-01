@@ -108,7 +108,9 @@ export const checkEnvironment = (): void => {
   if (!config.razorpayWebhookSecret) warnings.push('RAZORPAY_WEBHOOK_SECRET missing — Razorpay webhooks will be rejected (orders paid but closed tab stay pending).');
   if (!config.cloudinaryCloudName || !config.cloudinaryApiKey || !config.cloudinaryApiSecret) warnings.push('Cloudinary keys missing — image uploads will fail.');
   if (!config.smtpHost) warnings.push('SMTP_HOST missing — emails are only printed to the console.');
-  if (!config.whatsappApiKey) warnings.push('OPUS_API_KEY missing — WhatsApp messages are only printed to the console.');
+  if (!config.whatsappApiKey && !process.env.AISENSY_API_KEY) {
+    warnings.push('OPUS_API_KEY and AISENSY_API_KEY missing — WhatsApp messages are only printed to the console.');
+  }
 
   warnings.forEach((w) => console.warn(`[env] ${w}`));
   if (fatal.length) {

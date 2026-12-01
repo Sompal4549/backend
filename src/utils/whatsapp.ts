@@ -143,3 +143,51 @@ export const sendWhatsAppOTP = async (
 export const sendWhatsAppMessage = async (mobile: string, msg: string, name: string | null = null) => {
   return sendViaOpus(mobile, msg, name);
 };
+
+/** Sends an approved AiSensy API campaign, falling back to the rendered Opus message. */
+export const sendWhatsAppTemplateMessage = async (
+  mobile: string,
+  campaignName: string,
+  templateParams: string[],
+  fallbackMessage: string,
+  name: string | null = null
+) => {
+  const formattedMobile = normalizeMobile(mobile);
+  const apiKey = process.env.AISENSY_API_KEY;
+  if (apiKey) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch('https://backend.aisensy.com/campaign/t1/api/v2', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          apiKey,
+          campaignName,
+          destination: formattedMobile,
+          userName: name || 'Customer',
+          source: 'Ensis CRM',
+          templateParams,
+          media: {},
+          tags: [],
+          attributes: {},
+        }),
+      });
+      const body = await readResponseBody(response);
+      if (response.ok) {
+        await logWhatsAppAttempt(formattedMobile, fallbackMessage, name, 'success');
+        return { success: true, provider: 'aisensy', data: { status: response.status, body } };
+      }
+      console.warn('AiSensy template send failed; trying Opus fallback.');
+    } catch (error) {
+      const message = error instanceof Error && error.name === 'AbortError' ? 'AiSensy request timed out' : (error as Error).message;
+      console.warn('AiSensy template send failed; trying Opus fallback:', message);
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  const fallback = await sendViaOpus(formattedMobile, fallbackMessage, name);
+  return { ...fallback, provider: 'opus' };
+};

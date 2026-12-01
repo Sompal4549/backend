@@ -259,11 +259,31 @@ export async function allocateDebitNoteSequence(): Promise<number> {
     return lastDebitNoteSequence;
   }
 
+  const existingNotes = await DebitNoteModel.aggregate([
+    {
+      $project: {
+        sequence: {
+          $convert: {
+            input: { $arrayElemAt: [{ $split: [{ $ifNull: ['$debitNoteNo', ''] }, '/'] }, -1] },
+            to: 'int',
+            onError: 0,
+            onNull: 0,
+          },
+        },
+      },
+    },
+    { $group: { _id: null, maxSequence: { $max: '$sequence' } } },
+  ]);
+  const minimumSequence = Number(existingNotes[0]?.maxSequence || 0);
+  if (minimumSequence > 0) {
+    await DebitNoteSequenceModel.updateOne({ _id: 'debit-note' }, { $max: { value: minimumSequence } }, { upsert: true });
+  }
+
   const counter = await DebitNoteSequenceModel.findOneAndUpdate(
     { _id: 'debit-note' },
     { $inc: { value: 1 } },
-    { new: true, upsert: true, setDefaultsOnInsert: true }
-  ).lean();
+    { new: true, upsert: true, setDefaultsOnInsert: true },
+  ).lean<{ _id: string; value: number } | null>();
   const sequence = Math.max(Number(counter?.value || 0), lastDebitNoteSequence + 1);
   if (sequence > Number(counter?.value || 0)) {
     await DebitNoteSequenceModel.updateOne({ _id: 'debit-note' }, { $max: { value: sequence } });
@@ -277,7 +297,8 @@ debitNoteSchema.pre('save', async function (next) {
     const year = new Date().getFullYear();
     const shortYear = String(new Date().getFullYear()).slice(-2);
     const nextShortYear = String(Number(shortYear) + 1).padStart(2, '0');
-    const nextSequence = await allocateDebitNoteSequence();
+    const noteSequence = this.debitNoteNo?.match(/\/(\d+)$/)?.[1];
+    const nextSequence = noteSequence ? Number(noteSequence) : await allocateDebitNoteSequence();
     if (!this.code) this.code = `DN-${year}-${String(nextSequence).padStart(4, '0')}`;
     if (!this.debitNoteNo) {
       this.debitNoteNo =

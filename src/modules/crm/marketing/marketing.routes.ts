@@ -4,6 +4,7 @@ import { LeadModel } from '../../../models/lead.model';
 import { CampaignModel } from '../../../models/campaign.model';
 import { CrmRecord } from '../../../models/crm-record.model';
 import { seedCampaigns } from '../../../seeds/seed-campaigns';
+import { sendWhatsAppTemplateMessage } from '../../../utils/whatsapp';
 
 export const crmMarketingRouter = Router();
 
@@ -326,6 +327,46 @@ crmMarketingRouter.post('/templates/save', async (req, res) => {
     return successResponse(res, map[id], 'Template saved to database');
   } catch (err: any) {
     return res.status(500).json({ success: false, message: err?.message || 'Failed to save template' });
+  }
+});
+
+crmMarketingRouter.post('/templates/send-whatsapp', async (req, res) => {
+  try {
+    const templateId = String(req.body?.templateId || '').trim();
+    const mobile = String(req.body?.mobile || '').trim();
+    const values = req.body?.values && typeof req.body.values === 'object' ? req.body.values : {};
+    if (!templateId || !mobile) {
+      return res.status(400).json({ success: false, message: 'Template ID and recipient mobile are required.' });
+    }
+
+    const saved = await CrmRecord.findOne({ key: 'marketing.templates' }).lean<any>();
+    const template = saved?.data?.[templateId];
+    if (!template || template.channel !== 'WhatsApp') {
+      return res.status(404).json({ success: false, message: 'WhatsApp template not found.' });
+    }
+    if (template.status !== 'Active') {
+      return res.status(409).json({ success: false, message: 'Only active WhatsApp templates can be sent.' });
+    }
+
+    const variableKeys = [...String(template.body || '').matchAll(/{{\s*([a-z_]+)\s*}}/g)].map((match) => match[1]);
+    const templateParams = variableKeys.map((key) => String(values[key] ?? ''));
+    const message = String(template.body || '').replace(/{{\s*([a-z_]+)\s*}}/g, (_match, key: string) => String(values[key] ?? ''));
+    const result = await sendWhatsAppTemplateMessage(
+      mobile,
+      String(template.name || templateId),
+      templateParams,
+      message,
+      String(req.body?.name || '') || null
+    );
+    if (result.success === false) {
+      return res.status(502).json({
+        success: false,
+        message: ('error' in result && result.error) || 'WhatsApp send failed.',
+      });
+    }
+    return successResponse(res, { provider: result.provider }, `WhatsApp template sent via ${result.provider}`);
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err?.message || 'Failed to send WhatsApp template.' });
   }
 });
 
