@@ -21,9 +21,11 @@ import { crmClientsRouter } from './clients/clients.routes';
 import { getClientsOverview } from './clients/clients.controller';
 
 import { crmAccountsRouter } from './accounts/accounts.routes';
+import { crmCreditNotesRouter } from './accounts/credit-notes.routes';
 import { crmTeamRouter } from './team/team.routes';
 import { crmServiceRouter } from './service/service.routes';
 import { crmQuotationsRouter } from './quotations/quotations.routes';
+import { crmEstimatesRouter } from './quotations/estimates.routes';
 import { crmProjectsRouter } from './projects/projects.routes';
 import { crmProductionRouter } from './production/production.routes';
 import { crmPurchaseRouter } from './purchase/purchase.routes';
@@ -197,12 +199,14 @@ crmRouter.use('/clients', crmClientsRouter);
 
 // ─── 4. Management & Finance ──────────────────────────────────────────────────
 crmRouter.use('/accounts', crmAccountsRouter);
+crmRouter.use('/credit-notes', crmCreditNotesRouter);
 crmRouter.use('/team', crmTeamRouter);
 crmRouter.use('/service', crmServiceRouter);
 crmRouter.use('/reports', crmReportsRouter);
 
 // ─── 5. Sales & Marketing ─────────────────────────────────────────────────────
 crmRouter.use('/quotations', crmQuotationsRouter);
+crmRouter.use('/estimates', crmEstimatesRouter);
 crmRouter.use('/marketing', crmMarketingRouter);
 
 // ─── 6. Operations & Logistics ────────────────────────────────────────────────

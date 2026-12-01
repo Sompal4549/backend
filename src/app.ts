@@ -64,6 +64,8 @@ import { notificationRouter } from './routes/notification.routes';
 import { usersRouter } from './routes/users.routes';
 import { feedbackRouter } from './routes/feedback.routes';
 import { crmRouter } from './modules/crm/crm.routes';
+import { crmCreditNotesRouter } from './modules/crm/accounts/credit-notes.routes';
+import { crmEstimatesRouter } from './modules/crm/quotations/estimates.routes';
 import { lazyInfraRouter } from './modules/infrastructure/infra.permissions';
 
 export const createApp = () => {
@@ -329,6 +331,8 @@ export const createApp = () => {
   mountRoute('/stalls', stallsRouter);
   mountRoute('/stall-rates', stallRatesRouter);
   mountRoute('/infrastructure', lazyInfraRouter(() => import('./modules/infrastructure/infra.routes')));
+  mountRoute('/credit-notes', crmCreditNotesRouter);
+  mountRoute('/estimates', crmEstimatesRouter);
   mountRoute('/crm', crmRouter);
 
   app.get('/health', (_req, res) => {
