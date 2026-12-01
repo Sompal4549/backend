@@ -21,6 +21,7 @@ import { crmClientsRouter } from './clients/clients.routes';
 import { getClientsOverview } from './clients/clients.controller';
 
 import { crmAccountsRouter } from './accounts/accounts.routes';
+import { crmTaxInvoiceRouter, crmProformaInvoiceRouter, crmCreditNoteRouter } from './billing/billing.routes';
 import { crmTeamRouter } from './team/team.routes';
 import { crmServiceRouter } from './service/service.routes';
 import { crmQuotationsRouter } from './quotations/quotations.routes';
@@ -197,6 +198,9 @@ crmRouter.use('/clients', crmClientsRouter);
 
 // ─── 4. Management & Finance ──────────────────────────────────────────────────
 crmRouter.use('/accounts', crmAccountsRouter);
+crmRouter.use('/tax-invoices', crmTaxInvoiceRouter);
+crmRouter.use('/proforma-invoices', crmProformaInvoiceRouter);
+crmRouter.use('/credit-notes', crmCreditNoteRouter);
 crmRouter.use('/team', crmTeamRouter);
 crmRouter.use('/service', crmServiceRouter);
 crmRouter.use('/reports', crmReportsRouter);
