@@ -67,7 +67,7 @@ export const DEFAULT_CREDIT_NOTE_PAYLOAD = {
       qty: 1,
       unit: 'Sqm',
       sizeH: '3m',
-      sizeW: '9m',
+      sizeW: '3m',
       rate: 58706,
       discount: 0,
       amount: 58706,
@@ -113,13 +113,13 @@ export const DEFAULT_CREDIT_NOTE_PAYLOAD = {
   signatures: [
     {
       title: 'PREPARED BY',
-      body: 'Charu Sarswat / Finance Executive / 11 Jul 2026',
+      body: 'Nitin / Finance Executive / 11 Jul 2026',
       footer: '(Signature)',
       isCompanySignature: false,
     },
     {
       title: 'REVIEWED BY',
-      body: 'Charu Sarswat / Full Stack Developer / 11 Jul 2026',
+      body: 'Nitin / Full Stack Developer / 11 Jul 2026',
       footer: '(Signature)',
       isCompanySignature: false,
     },
