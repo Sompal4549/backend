@@ -178,7 +178,10 @@ export const verify2FAService = async (token: string, tempToken: string) => {
 
   if (isBackupCode) {
     user.twoFactorBackupCodes = user.twoFactorBackupCodes?.filter((c) => c !== cleanCode);
-    await user.save();
+  }
+
+  if (!user.twoFactorVerified) {
+    user.twoFactorVerified = true;
   }
 
   const accessToken = jwt.sign(

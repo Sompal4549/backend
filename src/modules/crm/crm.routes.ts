@@ -29,6 +29,7 @@ import { crmProductionOrderRouter } from './production/production-order.routes';
 import { crmTeamRouter } from './team/team.routes';
 import { crmServiceRouter } from './service/service.routes';
 import { crmQuotationsRouter } from './quotations/quotations.routes';
+import { crmEstimatesRouter } from './quotations/estimates.routes';
 import { crmProjectsRouter } from './projects/projects.routes';
 import { crmProductionRouter } from './production/production.routes';
 import { crmPurchaseRouter } from './purchase/purchase.routes';
@@ -214,6 +215,7 @@ crmRouter.use('/reports', crmReportsRouter);
 
 // ─── 5. Sales & Marketing ─────────────────────────────────────────────────────
 crmRouter.use('/quotations', crmQuotationsRouter);
+crmRouter.use('/estimates', crmEstimatesRouter);
 crmRouter.use('/marketing', crmMarketingRouter);
 
 // ─── 6. Operations & Logistics ────────────────────────────────────────────────

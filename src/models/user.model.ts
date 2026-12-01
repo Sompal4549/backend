@@ -15,6 +15,7 @@ export interface IUser {
   orders: Types.ObjectId[];
   refreshToken?: string;
   isTwoFactorEnabled?: boolean;
+  twoFactorVerified?: boolean;
   twoFactorSecret?: string;
   twoFactorBackupCodes?: string[];
   loginAttempts?: number;
@@ -48,6 +49,7 @@ const userSchema = new Schema<IUser>(
     orders: [{ type: Schema.Types.ObjectId, ref: 'Order' }],
     refreshToken: { type: String, select: false },
     isTwoFactorEnabled: { type: Boolean, default: false },
+    twoFactorVerified: { type: Boolean, default: false },
     twoFactorSecret: { type: String, select: false },
     twoFactorBackupCodes: [{ type: String }],
     loginAttempts: { type: Number, default: 0 },

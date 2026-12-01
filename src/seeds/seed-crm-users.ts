@@ -29,9 +29,10 @@ async function seed() {
 
   // Seed CRM superadmin & admin accounts with 2FA enabled
   const accounts = [
-    { name: 'Sompal', email: 'somfrontenddeveloper@gmail.com', role: 'superadmin' },
-    { name: 'Vijay Sharma', email: 'vijay@ensis.in', role: 'superadmin' },
-    { name: 'Simran Kaur', email: 'simran@ensis.in', role: 'admin' },
+    { name: 'Sompal', email: 'somfrontenddeveloper@gmail.com', role: 'superadmin', crmRole: 'Super Admin' },
+    { name: 'Vijay Sharma', email: 'vijay@ensis.in', role: 'superadmin', crmRole: 'Super Admin' },
+    { name: 'Teja', email: 'encodencydelhi@gmail.com', role: 'superadmin', crmRole: 'Super Admin' },
+    { name: 'Simran Kaur', email: 'simran@ensis.in', role: 'admin', crmRole: 'Sales Manager' },
   ];
 
   for (const acc of accounts) {
@@ -43,10 +44,16 @@ async function seed() {
           email: acc.email,
           password: hash,
           role: acc.role,
+          crmRole: acc.crmRole,
+          crmAccess: true,
+          productAccess: 'both',
           isTwoFactorEnabled: true,
           emailVerified: true,
           loginAttempts: 0,
           lockUntil: null,
+        },
+        $setOnInsert: {
+          twoFactorVerified: false,
         },
         $unset: {
           twoFactorBackupCodes: '',
