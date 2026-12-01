@@ -1,6 +1,6 @@
 ﻿import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
-import { DebitNoteModel } from '../../../models/debit-note.model';
+import { allocateDebitNoteSequence, DebitNoteModel } from '../../../models/debit-note.model';
 import { successResponse, errorResponse } from '../../../utils/api-response';
 
 export const crmDebitNotesRouter = Router();
@@ -179,15 +179,13 @@ function normalizeDebitNotePayload(body: Record<string, any>) {
 // GET /api/v1/crm/debit-notes/next-code
 crmDebitNotesRouter.get('/next-code', async (_req: Request, res: Response) => {
   try {
+    const sequence = await allocateDebitNoteSequence();
     const year = new Date().getFullYear();
-    const count =
-      mongoose.connection.readyState === 1 ? await DebitNoteModel.countDocuments() : 0;
-    const sequence = String(count + 1).padStart(4, '0');
-    const code = `DN-${year}-${sequence}`;
+    const code = `DN-${year}-${String(sequence).padStart(4, '0')}`;
 
     const shortYear = String(year).slice(-2);
     const nextShortYear = String(Number(shortYear) + 1).padStart(2, '0');
-    const dnSequence = String(count + 1).padStart(3, '0');
+    const dnSequence = String(sequence).padStart(3, '0');
     const debitNoteNo = `NGW/DN/${shortYear}-${nextShortYear}/${dnSequence}`;
 
     return successResponse(res, { code, debitNoteNo }, 'Next debit note code retrieved');
@@ -204,11 +202,10 @@ crmDebitNotesRouter.get('/default', (_req: Request, res: Response) => {
 // GET /api/v1/crm/debit-notes
 crmDebitNotesRouter.get('/', async (req: Request, res: Response) => {
   try {
-    const { search, status, page = '1', limit = '50' } = req.query;
-
     if (mongoose.connection.readyState !== 1) {
-      return successResponse(res, { items: [DEFAULT_DEBIT_NOTE_PAYLOAD], total: 1 }, 'Debit notes retrieved');
+      return errorResponse(res, 'Debit Notes are unavailable while the database is disconnected.', 503);
     }
+    const { search, status, page = '1', limit = '50' } = req.query;
 
     const query: Record<string, any> = { isDeleted: { $ne: true } };
     if (status && status !== 'All') {
@@ -256,11 +253,10 @@ crmDebitNotesRouter.get('/', async (req: Request, res: Response) => {
 // GET /api/v1/crm/debit-notes/:id
 crmDebitNotesRouter.get('/:id', async (req: Request, res: Response) => {
   try {
-    const rawId = decodeURIComponent(req.params.id);
-
     if (mongoose.connection.readyState !== 1) {
-      return successResponse(res, DEFAULT_DEBIT_NOTE_PAYLOAD, 'Debit note retrieved');
+      return errorResponse(res, 'Debit Notes are unavailable while the database is disconnected.', 503);
     }
+    const rawId = decodeURIComponent(req.params.id);
 
     let note = null;
     if (mongoose.isValidObjectId(rawId)) {
@@ -286,10 +282,10 @@ crmDebitNotesRouter.get('/:id', async (req: Request, res: Response) => {
 // POST /api/v1/crm/debit-notes
 crmDebitNotesRouter.post('/', async (req: Request, res: Response) => {
   try {
-    const payload = normalizeDebitNotePayload(req.body || {});
     if (mongoose.connection.readyState !== 1) {
-      return successResponse(res, { _id: `local-dn-${Date.now()}`, ...payload }, 'Debit Note saved', 201);
+      return errorResponse(res, 'Debit Notes cannot be saved while the database is disconnected.', 503);
     }
+    const payload = normalizeDebitNotePayload(req.body || {});
 
     const created = await DebitNoteModel.create(payload);
     return successResponse(res, created, 'Debit Note created successfully', 201);
@@ -304,12 +300,11 @@ crmDebitNotesRouter.post('/', async (req: Request, res: Response) => {
 // PUT /api/v1/crm/debit-notes/:id
 crmDebitNotesRouter.put('/:id', async (req: Request, res: Response) => {
   try {
+    if (mongoose.connection.readyState !== 1) {
+      return errorResponse(res, 'Debit Notes cannot be updated while the database is disconnected.', 503);
+    }
     const rawId = decodeURIComponent(req.params.id);
     const payload = normalizeDebitNotePayload(req.body || {});
-
-    if (mongoose.connection.readyState !== 1) {
-      return successResponse(res, { _id: rawId, ...payload }, 'Debit Note updated');
-    }
 
     const filter = mongoose.isValidObjectId(rawId)
       ? { _id: rawId, isDeleted: { $ne: true } }
@@ -333,10 +328,10 @@ crmDebitNotesRouter.put('/:id', async (req: Request, res: Response) => {
 // DELETE /api/v1/crm/debit-notes/:id
 crmDebitNotesRouter.delete('/:id', async (req: Request, res: Response) => {
   try {
-    const rawId = decodeURIComponent(req.params.id);
     if (mongoose.connection.readyState !== 1) {
-      return successResponse(res, { id: rawId }, 'Debit Note deleted');
+      return errorResponse(res, 'Debit Notes cannot be deleted while the database is disconnected.', 503);
     }
+    const rawId = decodeURIComponent(req.params.id);
 
     const filter = mongoose.isValidObjectId(rawId)
       ? { _id: rawId }

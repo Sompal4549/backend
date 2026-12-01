@@ -245,19 +245,45 @@ const debitNoteSchema = new Schema<IDebitNote>(
 
 debitNoteSchema.index({ createdAt: -1 });
 
-debitNoteSchema.pre('save', async function (next) {
-  if (!this.code) {
-    const year = new Date().getFullYear();
-    const count = await mongoose.model('DebitNote').countDocuments();
-    const sequence = String(count + 1).padStart(4, '0');
-    this.code = `DN-${year}-${sequence}`;
+const debitNoteSequenceSchema = new Schema(
+  { _id: { type: String }, value: { type: Number, default: 0 } },
+  { collection: 'crm_debit_note_sequences', versionKey: false }
+);
+const DebitNoteSequenceModel =
+  mongoose.models.DebitNoteSequence || mongoose.model('DebitNoteSequence', debitNoteSequenceSchema);
+let lastDebitNoteSequence = 0;
+
+export async function allocateDebitNoteSequence(): Promise<number> {
+  if (mongoose.connection.readyState !== 1) {
+    lastDebitNoteSequence += 1;
+    return lastDebitNoteSequence;
   }
-  if (!this.debitNoteNo) {
+
+  const counter = await DebitNoteSequenceModel.findOneAndUpdate(
+    { _id: 'debit-note' },
+    { $inc: { value: 1 } },
+    { new: true, upsert: true, setDefaultsOnInsert: true }
+  ).lean();
+  const sequence = Math.max(Number(counter?.value || 0), lastDebitNoteSequence + 1);
+  if (sequence > Number(counter?.value || 0)) {
+    await DebitNoteSequenceModel.updateOne({ _id: 'debit-note' }, { $max: { value: sequence } });
+  }
+  lastDebitNoteSequence = sequence;
+  return sequence;
+}
+
+debitNoteSchema.pre('save', async function (next) {
+  if (!this.code || !this.debitNoteNo) {
+    const year = new Date().getFullYear();
     const shortYear = String(new Date().getFullYear()).slice(-2);
     const nextShortYear = String(Number(shortYear) + 1).padStart(2, '0');
-    const count = await mongoose.model('DebitNote').countDocuments();
-    const sequence = String(count + 1).padStart(3, '0');
-    this.debitNoteNo = this.debitNoteDetails?.debitNoteNo || `NGW/DN/${shortYear}-${nextShortYear}/${sequence}`;
+    const nextSequence = await allocateDebitNoteSequence();
+    if (!this.code) this.code = `DN-${year}-${String(nextSequence).padStart(4, '0')}`;
+    if (!this.debitNoteNo) {
+      this.debitNoteNo =
+        this.debitNoteDetails?.debitNoteNo ||
+        `NGW/DN/${shortYear}-${nextShortYear}/${String(nextSequence).padStart(3, '0')}`;
+    }
   }
   next();
 });
