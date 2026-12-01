@@ -1,0 +1,224 @@
+import type { NextFunction, Request, Response } from 'express';
+import mongoose from 'mongoose';
+import TaxInvoice from '../../../models/tax-invoice.model';
+import { ClientModel } from '../../../models/client.model';
+
+// @desc    Get all tax invoices
+// @route   GET /api/v1/crm/tax-invoices
+export const getTaxInvoices = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const {
+      search,
+      status,
+      client,
+      site,
+      sort = '-createdAt',
+      page = 1,
+      limit = 50,
+    } = req.query;
+
+    const query: Record<string, any> = {};
+
+    if (search && String(search).trim()) {
+      const safeSearch = String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      query.$or = [
+        { invoiceNo: { $regex: safeSearch, $options: 'i' } },
+        { code: { $regex: safeSearch, $options: 'i' } },
+        { poNo: { $regex: safeSearch, $options: 'i' } },
+        { 'buyer.company': { $regex: safeSearch, $options: 'i' } },
+        { 'buyer.name': { $regex: safeSearch, $options: 'i' } },
+        { 'buyer.contactPerson': { $regex: safeSearch, $options: 'i' } },
+      ];
+    }
+
+    if (status && status !== 'All') query.status = status;
+
+    if (client) {
+      if (String(client).match(/^[0-9a-fA-F]{24}$/)) {
+        query.client = client;
+      } else {
+        const safeClient = String(client).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        query['buyer.company'] = { $regex: safeClient, $options: 'i' };
+      }
+    }
+
+    if (site && String(site).match(/^[0-9a-fA-F]{24}$/)) {
+      query.site = site;
+    }
+
+    const total = await TaxInvoice.countDocuments(query);
+    let q = TaxInvoice.find(query)
+      .sort(String(sort))
+      .skip((Number(page) - 1) * Number(limit))
+      .limit(Number(limit));
+
+    if (mongoose.models.Client) {
+      q = q.populate('client', 'name contact phone email city');
+    }
+    if (mongoose.models.Site) {
+      q = q.populate('site', 'name code location');
+    }
+
+    const invoices = await q;
+
+    res.status(200).json({
+      success: true,
+      count: invoices.length,
+      total,
+      page: Number(page),
+      pages: Math.ceil(total / Number(limit)) || 1,
+      data: invoices,
+    });
+  } catch (error) {
+    console.error('getTaxInvoices error:', error);
+    next(error);
+  }
+};
+
+// @desc    Get single tax invoice by ID or code/invoiceNo
+// @route   GET /api/v1/crm/tax-invoices/:id
+export const getTaxInvoiceById = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    let q;
+
+    if (String(id).match(/^[0-9a-fA-F]{24}$/)) {
+      q = TaxInvoice.findById(id);
+    } else {
+      q = TaxInvoice.findOne({
+        $or: [{ code: id }, { invoiceNo: id }],
+      });
+    }
+
+    if (mongoose.models.Client) {
+      q = q.populate('client', 'name contact phone email city');
+    }
+    if (mongoose.models.Site) {
+      q = q.populate('site', 'name code location');
+    }
+
+    const invoice = await q;
+
+    if (!invoice) {
+      return res.status(404).json({
+        success: false,
+        message: 'Tax Invoice not found',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: invoice,
+    });
+  } catch (error) {
+    console.error('getTaxInvoiceById error:', error);
+    next(error);
+  }
+};
+
+// @desc    Create new tax invoice
+// @route   POST /api/v1/crm/tax-invoices
+export const createTaxInvoice = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const invoiceData = { ...req.body };
+
+    if (invoiceData.client && String(invoiceData.client).match(/^[0-9a-fA-F]{24}$/)) {
+      const clientDoc = await ClientModel.findById(invoiceData.client);
+      if (clientDoc && !invoiceData.buyer?.company) {
+        if (!invoiceData.buyer) invoiceData.buyer = {};
+        invoiceData.buyer.company = clientDoc.name;
+      }
+    }
+
+    const invoice = await TaxInvoice.create(invoiceData);
+
+    res.status(201).json({
+      success: true,
+      message: 'Tax Invoice created successfully',
+      data: invoice,
+    });
+  } catch (error) {
+    console.error('createTaxInvoice error:', error);
+    next(error);
+  }
+};
+
+// @desc    Update tax invoice
+// @route   PUT /api/v1/crm/tax-invoices/:id
+export const updateTaxInvoice = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    let invoice = await TaxInvoice.findById(id);
+
+    if (!invoice) {
+      return res.status(404).json({
+        success: false,
+        message: 'Tax Invoice not found',
+      });
+    }
+
+    invoice = await TaxInvoice.findByIdAndUpdate(id, req.body, {
+      new: true,
+      runValidators: true,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Tax Invoice updated successfully',
+      data: invoice,
+    });
+  } catch (error) {
+    console.error('updateTaxInvoice error:', error);
+    next(error);
+  }
+};
+
+// @desc    Delete tax invoice
+// @route   DELETE /api/v1/crm/tax-invoices/:id
+export const deleteTaxInvoice = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const invoice = await TaxInvoice.findById(id);
+
+    if (!invoice) {
+      return res.status(404).json({
+        success: false,
+        message: 'Tax Invoice not found',
+      });
+    }
+
+    await TaxInvoice.findByIdAndDelete(id);
+
+    res.status(200).json({
+      success: true,
+      message: 'Tax Invoice deleted successfully',
+    });
+  } catch (error) {
+    console.error('deleteTaxInvoice error:', error);
+    next(error);
+  }
+};
+
+// @desc    Get next tax invoice code & invoice number
+// @route   GET /api/v1/crm/tax-invoices/next-code
+export const getNextTaxInvoiceCode = async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const year = new Date().getFullYear();
+    const count = await TaxInvoice.countDocuments();
+    const sequence = String(count + 1).padStart(4, '0');
+    const code = `INV-${year}-${sequence}`;
+
+    const shortYear = String(new Date().getFullYear()).slice(-2);
+    const nextShortYear = String(Number(shortYear) + 1);
+    const invSequence = String(count + 1).padStart(3, '0');
+    const invoiceNo = `DHIPL/INV/${shortYear}-${nextShortYear}/${invSequence}`;
+
+    res.status(200).json({
+      success: true,
+      data: { code, invoiceNo },
+    });
+  } catch (error) {
+    console.error('getNextTaxInvoiceCode error:', error);
+    next(error);
+  }
+};
