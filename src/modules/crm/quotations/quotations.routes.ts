@@ -4,6 +4,7 @@ import { QuotationModel } from '../../../models/quotation.model';
 import { SalesOrderModel } from '../../../models/sales-order.model';
 import { authMiddleware } from '../../../middlewares/auth.middleware';
 import { crmAccessMiddleware, CrmActorContext } from '../../../middlewares/crm-access.middleware';
+import { validateOptionalTaxIds } from '../../../utils/gst-validator';
 import {
   calculateQuotationTotals,
   computeSpecHash,
@@ -657,6 +658,13 @@ crmQuotationsRouter.get('/:id/readiness', async (req, res) => {
 crmQuotationsRouter.post('/', async (req, res) => {
   try {
     const body = req.body || {};
+    const gstinError = validateOptionalTaxIds([
+      { label: 'Client GSTIN', value: body.client?.gstin },
+      { label: 'Seller GSTIN', value: body.seller?.gstin },
+    ]);
+    if (gstinError) {
+      return res.status(400).json({ success: false, message: gstinError });
+    }
     const actor = getActor(req);
     const pricingConfig = await getApprovedPricingConfig();
     const count = await QuotationModel.countDocuments();
@@ -852,6 +860,13 @@ crmQuotationsRouter.put('/:id', async (req, res) => {
   try {
     const id = req.params.id;
     const body = req.body || {};
+    const gstinError = validateOptionalTaxIds([
+      { label: 'Client GSTIN', value: body.client?.gstin },
+      { label: 'Seller GSTIN', value: body.seller?.gstin },
+    ]);
+    if (gstinError) {
+      return res.status(400).json({ success: false, message: gstinError });
+    }
     const existing = await QuotationModel.findOne({ id }).lean();
     if (!existing) {
       return res.status(404).json({ success: false, message: 'Quotation not found' });
@@ -1250,6 +1265,13 @@ crmQuotationsRouter.post('/:id/revisions', async (req, res) => {
     const id = req.params.id;
     const actor = getActor(req);
     const body = req.body || {};
+    const gstinError = validateOptionalTaxIds([
+      { label: 'Client GSTIN', value: body.client?.gstin },
+      { label: 'Seller GSTIN', value: body.seller?.gstin },
+    ]);
+    if (gstinError) {
+      return res.status(400).json({ success: false, message: gstinError });
+    }
     const existing = await QuotationModel.findOne({ id });
     const pricingConfig = await getApprovedPricingConfig();
     const calc = calculateQuotationTotals(

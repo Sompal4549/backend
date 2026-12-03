@@ -6,6 +6,13 @@ import { TaxInvoiceModel } from '../../../models/tax-invoice.model';
 import { InvoiceModel } from '../../../models/invoice.model';
 import { CrmCreditNoteModel } from '../billing/credit-note.model';
 import { DebitNoteModel } from '../../../models/debit-note.model';
+import {
+  getStoredAccountsLedger,
+  persistWorkflowInvoice,
+  recordCustomerReceipt,
+  recordExpense,
+  recordVendorPayment,
+} from './accounts-ledger.service';
 
 export const crmAccountsRouter = Router();
 
@@ -13,10 +20,11 @@ async function getAccountsOverview() {
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-  const [taxInvoices, invoices, clients] = await Promise.all([
+  const [taxInvoices, invoices, clients, ledger] = await Promise.all([
     TaxInvoiceModel.find({ isDeleted: { $ne: true } }).lean(),
     InvoiceModel.find({}).lean() as any,
     ClientModel.find({ isDeleted: { $ne: true } }).select('name').lean(),
+    getStoredAccountsLedger(),
   ]);
 
   // Build client lookup for ID -> name
@@ -91,19 +99,25 @@ async function getAccountsOverview() {
   const overdueOutstanding = allReceivables.filter(r => r.status.label === 'Overdue').reduce((sum, r) => sum + r.outstanding, 0);
   const overdueShare = totalReceivables > 0 ? Math.round((overdueOutstanding / totalReceivables) * 100) : 0;
 
-  // Collections MTD: payments received this month
-  const collectionsMtd = allReceivables
-    .filter(r => r.received > 0 && new Date(r.dueDate) >= startOfMonth)
+  // Collections MTD: invoice receipts + stored customer receipts
+  const invoiceCollectionsMtd = allReceivables
+    .filter((r) => r.received > 0 && new Date(r.dueDate) >= startOfMonth)
     .reduce((sum, r) => sum + r.received, 0);
+  const receiptCollectionsMtd = ledger.receipts
+    .filter((r) => r.status !== 'Draft' && new Date(r.dateTime || r.createdAt) >= startOfMonth)
+    .reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+  const collectionsMtd = invoiceCollectionsMtd + receiptCollectionsMtd;
 
-  // Expenses MTD: would need expense model; use placeholder for now
-  const expensesMtd = 0;
+  // Expenses MTD from stored expenses
+  const expensesMtd = ledger.expenses
+    .filter((e) => e.status !== 'Draft' && new Date(e.date || e.createdAt) >= startOfMonth)
+    .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
 
   // Format currency helper
   const fmt = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   // Build receivables for response (top 10 by due date)
-  const topReceivables = allReceivables.slice(0, 10).map(r => ({
+  const topReceivables = allReceivables.slice(0, 10).map((r) => ({
     invoice: r.invoice,
     client: r.client,
     value: fmt(r.value),
@@ -113,27 +127,103 @@ async function getAccountsOverview() {
     status: r.status,
   }));
 
-  // Approvals - placeholder (would query approval models)
+  // Live pending approvals from stored expenses & vendor payments
+  const pendingExpenses = ledger.expenses.filter((e) => e.status === 'Pending approval');
+  const pendingExpensesTotal = pendingExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const pendingVendor = ledger.vendorPayments.filter((p) => p.status === 'Pending approval');
+  const pendingVendorTotal = pendingVendor.reduce((s, p) => s + (Number(p.amount) || 0), 0);
   const approvals = [
-    { key: 'expenses', title: '0 expenses pending approval', lines: ['Total value: ₹0.00'], count: 0 },
-    { key: 'vendor', title: '0 vendor payments awaiting approval', lines: ['Supplier: —', '₹0.00'], count: 0 },
+    {
+      key: 'expenses',
+      title: `${pendingExpenses.length} expenses pending approval`,
+      lines: [`Total value: ${fmt(pendingExpensesTotal)}`],
+      count: pendingExpenses.length,
+    },
+    {
+      key: 'vendor',
+      title: `${pendingVendor.length} vendor payments awaiting approval`,
+      lines: [`Supplier: ${pendingVendor[0]?.vendor || '—'}`, fmt(pendingVendorTotal)],
+      count: pendingVendor.length,
+    },
   ];
 
-  // Balances - placeholder
+  // Cash & bank net balances computed from receipts vs payments/expenses
+  let cashTotal = 0;
+  let bankTotal = 0;
+  for (const r of ledger.receipts) {
+    if (r.status === 'Draft') continue;
+    const amt = Number(r.amount) || 0;
+    if (String(r.bankAccount || '').toLowerCase().includes('cash') || r.method === 'Cash') cashTotal += amt;
+    else bankTotal += amt;
+  }
+  for (const p of ledger.vendorPayments) {
+    if (p.status === 'Draft') continue;
+    const amt = Number(p.amount) || 0;
+    if (String(p.fromAccount || '').toLowerCase().includes('cash') || p.mode === 'Cash') cashTotal -= amt;
+    else bankTotal -= amt;
+  }
+  for (const e of ledger.expenses) {
+    if (e.status === 'Draft') continue;
+    const amt = Number(e.amount) || 0;
+    if (e.mode === 'Cash') cashTotal -= amt;
+    else bankTotal -= amt;
+  }
+
   const balances = [
-    { key: 'cash', label: 'Cash (Petty Cash)', amount: '₹0.00' },
-    { key: 'bank', label: 'Bank (HDFC - 9876)', amount: '₹0.00' },
+    { key: 'cash', label: 'Cash (Petty Cash)', amount: fmt(cashTotal) },
+    { key: 'bank', label: 'Bank (HDFC - 9876)', amount: fmt(bankTotal) },
   ];
-  const totalBalance = '₹0.00';
+  const totalBalance = fmt(cashTotal + bankTotal);
 
-  // Recent transactions - from invoices with paymentReceived > 0
-  const transactions = allReceivables
-    .filter(r => r.received > 0)
-    .sort((a, b) => new Date(b.dueDate).getTime() - new Date(a.dueDate).getTime())
-    .slice(0, 10)
-    .map(r => ({
+  // Recent transactions from stored ledger entries + invoice payments
+  const ledgerTxns = [
+    ...ledger.receipts.map((r) => ({
+      id: `txn-${r.id}`,
+      _sortAt: new Date(r.dateTime || r.createdAt).getTime(),
+      date: formatAtShort(r.dateTime || r.createdAt),
+      time: new Date(r.dateTime || r.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      type: 'Receipt',
+      voucher: r.id,
+      party: r.client || 'Client',
+      description: r.notes || `Receipt (${r.method || 'Bank'})`,
+      amount: `+${fmt(Number(r.amount) || 0)}`,
+      mode: r.bankAccount || r.method || 'Bank',
+      status: { label: r.status || 'Cleared', tone: r.status === 'Draft' ? 'neutral' : 'success' },
+    })),
+    ...ledger.expenses.map((e) => ({
+      id: `txn-${e.id}`,
+      _sortAt: new Date(e.date || e.createdAt).getTime(),
+      date: formatAtShort(e.date || e.createdAt),
+      time: '12:00 PM',
+      type: 'Expense',
+      voucher: e.id,
+      party: e.employee || e.category || 'Expense',
+      description: e.description || e.category || 'Expense',
+      amount: `-${fmt(Number(e.amount) || 0)}`,
+      mode: e.mode || 'UPI',
+      status: { label: e.status || 'Pending approval', tone: e.status === 'Approved' ? 'success' : 'warning' },
+    })),
+    ...ledger.vendorPayments.map((p) => ({
+      id: `txn-${p.id}`,
+      _sortAt: new Date(p.date || p.createdAt).getTime(),
+      date: formatAtShort(p.date || p.createdAt),
+      time: '04:00 PM',
+      type: 'Payment',
+      voucher: p.id,
+      party: p.vendor || 'Vendor',
+      description: p.purpose || p.source || 'Vendor payment',
+      amount: `-${fmt(Number(p.amount) || 0)}`,
+      mode: p.fromAccount || p.mode || 'Bank',
+      status: { label: p.status || 'Pending approval', tone: p.status === 'Cleared' ? 'success' : 'warning' },
+    })),
+  ];
+
+  const invoiceTxns = allReceivables
+    .filter((r) => r.received > 0)
+    .map((r) => ({
       id: `txn-${r.invoice}`,
-      date: new Date(r.dueDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+      _sortAt: new Date(r.dueDate).getTime(),
+      date: formatAtShort(r.dueDate),
       time: '10:00 AM',
       type: 'Receipt',
       voucher: r.invoice,
@@ -143,6 +233,11 @@ async function getAccountsOverview() {
       mode: 'Bank',
       status: { label: 'Cleared', tone: 'success' },
     }));
+
+  const transactions = [...ledgerTxns, ...invoiceTxns]
+    .sort((a, b) => (b._sortAt || 0) - (a._sortAt || 0))
+    .slice(0, 15)
+    .map(({ _sortAt: _ignored, ...rest }) => rest);
 
   return {
     kpis: {
@@ -281,6 +376,10 @@ crmAccountsRouter.get('/invoices/new', async (req, res) => {
     { id: 'i2', name: 'Therapy Table', spec: 'Standard model', hsn: '9403', qty: 1, unit: 'Nos.', rate: 45000, discount: 0, gst: 18 },
   ];
 
+  let discountAmount = 5000;
+  let advanceAmount = 50000;
+  let ownerName = 'Simran Kaur';
+
   if (salesOrderId) {
     try {
       const { SalesOrderModel } = await import('../../../models/sales-order.model');
@@ -290,7 +389,12 @@ crmAccountsRouter.get('/invoices/new', async (req, res) => {
       }
       if (order) {
         clientName = order.client || clientName;
+        ownerName = order.owner || ownerName;
         sourceRef = `${order.id}${order.quotationId ? ` / ${order.quotationId}` : ''}`;
+        contactName = order.clientContact || '';
+        cityName = order.deliverySite || order.address || '';
+        discountAmount = Number(order.discount ?? 0);
+
         if (order.lines && order.lines.length > 0) {
           lines = order.lines.map((l: any, idx: number) => ({
             id: l.id || `i${idx + 1}`,
@@ -304,8 +408,33 @@ crmAccountsRouter.get('/invoices/new', async (req, res) => {
             gst: l.gst || 18,
           }));
         }
+
+        const escapedClient = clientName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const clientDoc = await ClientModel.findOne({
+          name: new RegExp(`^${escapedClient}$`, 'i'),
+          isDeleted: { $ne: true },
+        })
+          .select('contact city')
+          .lean()
+          .catch(() => null);
+        if (clientDoc) {
+          if (!contactName) contactName = clientDoc.contact || '';
+          if (!cityName) cityName = clientDoc.city || '';
+        }
+
+        const rawSub = lines.reduce((sum, l) => sum + (Number(l.qty) || 0) * (Number(l.rate) || 0) - (Number(l.discount) || 0), 0);
+        const taxable = Math.max(0, rawSub - discountAmount);
+        const gstTotal = lines.reduce((sum, l) => {
+          const lineBase = (Number(l.qty) || 0) * (Number(l.rate) || 0) - (Number(l.discount) || 0);
+          return sum + (lineBase * (Number(l.gst) || 18)) / 100;
+        }, 0);
+        const estTotal = Math.round(taxable + gstTotal);
+        advanceAmount =
+          typeof order.advance === 'number'
+            ? order.advance
+            : Math.round((estTotal * Number(order.advancePercent ?? 0)) / 100);
       }
-    } catch (_err) {
+    } catch {
       // fallback
     }
   }
@@ -315,20 +444,68 @@ crmAccountsRouter.get('/invoices/new', async (req, res) => {
     date: new Date().toISOString().slice(0, 10),
     status: 'Draft',
     source: sourceRef,
-    owner: 'Simran Kaur',
+    owner: ownerName,
     client: clientName,
     contact: contactName,
     city: cityName,
     placeOfSupply: 'Rajasthan',
     seller: { name: 'Design House India Pvt Ltd / ENSIS', gstin: '07AAAAA0000A1Z5', address: 'Delhi NCR' },
     lines,
-    discount: 5000,
-    advanceReceived: 50000,
+    discount: discountAmount,
+    advanceReceived: advanceAmount,
     dueDate: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
     paymentInstructions: 'Bank transfer to HDFC A/c 50200012345678',
     note: '',
   };
   successResponse(res, invoice, 'Invoice draft created');
+});
+
+crmAccountsRouter.post('/invoices', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const intent = String(body.intent || 'issue').toLowerCase();
+    const payload = body.payload && typeof body.payload === 'object' ? body.payload : body;
+    const id = await persistWorkflowInvoice(intent, payload);
+    return successResponse(res, { id }, 'Invoice saved', 201);
+  } catch (err: any) {
+    return res.status(400).json({ success: false, message: err?.message || 'Failed to save invoice' });
+  }
+});
+
+crmAccountsRouter.post('/receipts', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const intent = String(body.intent || 'submit').toLowerCase();
+    const payload = body.payload && typeof body.payload === 'object' ? body.payload : body;
+    const saved = await recordCustomerReceipt(intent, payload);
+    return successResponse(res, saved, 'Customer receipt recorded', 201);
+  } catch (err: any) {
+    return res.status(400).json({ success: false, message: err?.message || 'Failed to record receipt' });
+  }
+});
+
+crmAccountsRouter.post('/vendor-payments', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const intent = String(body.intent || 'submit').toLowerCase();
+    const payload = body.payload && typeof body.payload === 'object' ? body.payload : body;
+    const saved = await recordVendorPayment(intent, payload);
+    return successResponse(res, saved, 'Vendor payment recorded', 201);
+  } catch (err: any) {
+    return res.status(400).json({ success: false, message: err?.message || 'Failed to record vendor payment' });
+  }
+});
+
+crmAccountsRouter.post('/expenses', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const intent = String(body.intent || 'submit').toLowerCase();
+    const payload = body.payload && typeof body.payload === 'object' ? body.payload : body;
+    const saved = await recordExpense(intent, payload);
+    return successResponse(res, saved, 'Expense recorded', 201);
+  } catch (err: any) {
+    return res.status(400).json({ success: false, message: err?.message || 'Failed to record expense' });
+  }
 });
 
 crmAccountsRouter.get('/receipts/new', (_req, res) => {
@@ -428,11 +605,12 @@ async function buildStatement(req: Request) {
   const defaultClient = firstClientDoc?.name || 'Aarogya Ayurveda';
   const client = q.client || defaultClient;
 
-  const [taxInvoices, invoices, creditNotes, debitNotes] = await Promise.all([
+  const [taxInvoices, invoices, creditNotes, debitNotes, ledger] = await Promise.all([
     TaxInvoiceModel.find({ isDeleted: { $ne: true } }).lean(),
     InvoiceModel.find({}).lean() as any,
     CrmCreditNoteModel.find({ isDeleted: { $ne: true } }).lean(),
     DebitNoteModel.find({ isDeleted: { $ne: true } }).lean(),
+    getStoredAccountsLedger(),
   ]);
 
   type RawEntry = { at: Date; type: string; ref: string; description: string; debit: number; credit: number };
@@ -502,6 +680,19 @@ async function buildStatement(req: Request) {
         description: 'Debit Note',
         debit: dn.grandTotal || 0,
         credit: 0,
+      });
+    }
+  }
+
+  for (const rc of ledger.receipts) {
+    if (rc.status !== 'Draft' && matchesClient(rc.client, client) && Number(rc.amount) > 0) {
+      allEntries.push({
+        at: new Date(rc.dateTime || rc.createdAt),
+        type: 'Receipt',
+        ref: rc.id,
+        description: rc.notes || `Receipt (${rc.method || 'Bank'})`,
+        debit: 0,
+        credit: Number(rc.amount) || 0,
       });
     }
   }

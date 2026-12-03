@@ -3,6 +3,7 @@ import type { Model } from 'mongoose';
 import { CrmTaxInvoiceModel } from './tax-invoice.model';
 import { CrmProformaInvoiceModel } from './proforma-invoice.model';
 import { CrmCreditNoteModel } from './credit-note.model';
+import { validateBillingPartyTaxIds } from '../../../utils/gst-validator';
 
 interface BillingRouterConfig {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -106,6 +107,11 @@ function createBillingRouter(config: BillingRouterConfig): Router {
   router.post('/', async (req: Request, res: Response, next: NextFunction) => {
     try {
       const payload = { ...(req.body as Record<string, unknown>) };
+      const taxIdError = validateBillingPartyTaxIds(payload, { allowBuyerPan: true });
+      if (taxIdError) {
+        res.status(400).json({ success: false, message: taxIdError });
+        return;
+      }
       const count = await model.countDocuments();
       const year = new Date().getFullYear();
       const shortYear = String(year).slice(-2);
@@ -150,6 +156,11 @@ function createBillingRouter(config: BillingRouterConfig): Router {
   router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { id } = req.params;
+      const taxIdError = validateBillingPartyTaxIds(req.body as Record<string, unknown>, { allowBuyerPan: true });
+      if (taxIdError) {
+        res.status(400).json({ success: false, message: taxIdError });
+        return;
+      }
       const existing = await model.findById(id);
       if (!existing) {
         res.status(404).json({ success: false, message: `${label} not found` });

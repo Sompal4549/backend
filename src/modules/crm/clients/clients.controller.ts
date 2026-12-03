@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { successResponse } from '../../../utils/api-response';
 import { asyncHandler } from '../../../utils/async-handler';
 import { AuthRequest } from '../../../middlewares/auth.middleware';
+import { normalizeTaxId, validateOptionalTaxIds } from '../../../utils/gst-validator';
 import { clientsService } from './clients.service';
 
 export const getClientsOverview = asyncHandler(async (req: AuthRequest, res: Response) => {
@@ -49,6 +50,11 @@ export const createClient = asyncHandler(async (req: AuthRequest, res: Response)
   if (!name) errors.name = 'Client name is required.';
   if (!phone && !email) errors.phone = 'Enter at least one contact method (phone or email).';
   if (email && (!email.includes('@') || !email.includes('.'))) errors.email = 'Email address is not valid.';
+  const gstinError = validateOptionalTaxIds([
+    { label: 'GSTIN', value: body.gstin },
+    { label: 'Consignee GSTIN', value: body.consigneeGstin },
+  ]);
+  if (gstinError) errors.gstin = gstinError;
 
   if (Object.keys(errors).length > 0) {
     return res.status(400).json({
@@ -68,12 +74,34 @@ export const createClient = asyncHandler(async (req: AuthRequest, res: Response)
     email,
     type,
     city,
+    gstin: body.gstin ? normalizeTaxId(body.gstin) : '',
+    consigneeGstin: body.consigneeGstin ? normalizeTaxId(body.consigneeGstin) : '',
   });
   successResponse(res, client, 'Client created', 201);
 });
 
 export const updateClient = asyncHandler(async (req: AuthRequest, res: Response) => {
-  const client = await clientsService.update(req.params.id, req.body);
+  const body = req.body || {};
+  const gstinError = validateOptionalTaxIds([
+    { label: 'GSTIN', value: body.gstin },
+    { label: 'Consignee GSTIN', value: body.consigneeGstin },
+  ]);
+  if (gstinError) {
+    return res.status(400).json({
+      success: false,
+      statusCode: 400,
+      message: gstinError,
+      fieldErrors: { gstin: gstinError },
+      errors: [gstinError],
+      timestamp: new Date().toISOString(),
+    });
+  }
+  const patch = { ...body };
+  if (patch.gstin !== undefined) patch.gstin = patch.gstin ? normalizeTaxId(patch.gstin) : '';
+  if (patch.consigneeGstin !== undefined) {
+    patch.consigneeGstin = patch.consigneeGstin ? normalizeTaxId(patch.consigneeGstin) : '';
+  }
+  const client = await clientsService.update(req.params.id, patch);
   successResponse(res, client, 'Client updated');
 });
 

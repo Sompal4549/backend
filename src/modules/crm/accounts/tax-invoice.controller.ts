@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import TaxInvoice from '../../../models/tax-invoice.model';
 import { ClientModel } from '../../../models/client.model';
+import { validateBillingPartyTaxIds } from '../../../utils/gst-validator';
 
 // @desc    Get all tax invoices
 // @route   GET /api/v1/crm/tax-invoices
@@ -121,6 +122,10 @@ export const getTaxInvoiceById = async (req: Request, res: Response, next: NextF
 export const createTaxInvoice = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const invoiceData = { ...req.body };
+    const taxIdError = validateBillingPartyTaxIds(invoiceData, { allowBuyerPan: true });
+    if (taxIdError) {
+      return res.status(400).json({ success: false, message: taxIdError });
+    }
 
     if (invoiceData.client && String(invoiceData.client).match(/^[0-9a-fA-F]{24}$/)) {
       const clientDoc = await ClientModel.findById(invoiceData.client);
@@ -148,6 +153,10 @@ export const createTaxInvoice = async (req: Request, res: Response, next: NextFu
 export const updateTaxInvoice = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
+    const taxIdError = validateBillingPartyTaxIds(req.body, { allowBuyerPan: true });
+    if (taxIdError) {
+      return res.status(400).json({ success: false, message: taxIdError });
+    }
     let invoice = await TaxInvoice.findById(id);
 
     if (!invoice) {

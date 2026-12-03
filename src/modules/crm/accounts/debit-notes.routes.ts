@@ -1,7 +1,8 @@
-﻿import { Router, Request, Response } from 'express';
+import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { allocateDebitNoteSequence, DebitNoteModel } from '../../../models/debit-note.model';
 import { successResponse, errorResponse } from '../../../utils/api-response';
+import { validateBillingPartyTaxIds } from '../../../utils/gst-validator';
 
 export const crmDebitNotesRouter = Router();
 
@@ -34,7 +35,7 @@ export const DEFAULT_DEBIT_NOTE_PAYLOAD = {
     contactPerson: 'Mr. Manish Sirohi',
     email: 'manishsirohi021@gmail.com',
     mobile: '99494944949',
-    gstin: '0886SDFDGGRWGT4',
+    gstin: '09ABCDE1234F1Z5',
     stateCode: '09',
   },
   debitNoteDetails: {
@@ -56,7 +57,7 @@ export const DEFAULT_DEBIT_NOTE_PAYLOAD = {
     contactPerson: 'Chiranjeev Sharma',
     contactNo: '9220408164',
     email: 'chiranjeev@namogangewellness.com',
-    gstin: '09AAAFCN9238F1Z6',
+    gstin: '09AAFCN9238F1Z6',
   },
   items: [
     {
@@ -300,6 +301,10 @@ crmDebitNotesRouter.post('/', async (req: Request, res: Response) => {
       return errorResponse(res, 'Debit Notes cannot be saved while the database is disconnected.', 503);
     }
     const payload = normalizeDebitNotePayload(req.body || {});
+    const taxIdError = validateBillingPartyTaxIds(payload, { allowBuyerPan: true });
+    if (taxIdError) {
+      return errorResponse(res, taxIdError, 400);
+    }
 
     const created = await DebitNoteModel.create(payload);
     return successResponse(res, created, 'Debit Note created successfully', 201);
@@ -319,6 +324,10 @@ crmDebitNotesRouter.put('/:id', async (req: Request, res: Response) => {
     }
     const rawId = decodeURIComponent(req.params.id);
     const payload = normalizeDebitNotePayload(req.body || {});
+    const taxIdError = validateBillingPartyTaxIds(payload, { allowBuyerPan: true });
+    if (taxIdError) {
+      return errorResponse(res, taxIdError, 400);
+    }
 
     const filter = mongoose.isValidObjectId(rawId)
       ? { _id: rawId, isDeleted: { $ne: true } }

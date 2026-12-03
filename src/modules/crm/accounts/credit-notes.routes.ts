@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { CreditNoteModel } from '../../../models/credit-note.model';
 import { successResponse, errorResponse } from '../../../utils/api-response';
+import { validateBillingPartyTaxIds } from '../../../utils/gst-validator';
 
 export const crmCreditNotesRouter = Router();
 
@@ -34,7 +35,7 @@ export const DEFAULT_CREDIT_NOTE_PAYLOAD = {
     contactPerson: 'Mr. Manish Sirohi',
     email: 'manishsirohi021@gmail.com',
     mobile: '99494944949',
-    gstin: '0886SDFDGGRWGT4',
+    gstin: '09ABCDE1234F1Z5',
     stateCode: '09',
   },
   creditNoteDetails: {
@@ -56,7 +57,7 @@ export const DEFAULT_CREDIT_NOTE_PAYLOAD = {
     contactPerson: 'Chiranjeev Sharma',
     contactNo: '9220408164',
     email: 'chiranjeev@namogangewellness.com',
-    gstin: '09AAAFCN9238F1Z6',
+    gstin: '09AAFCN9238F1Z6',
   },
   items: [
     {
@@ -305,6 +306,10 @@ crmCreditNotesRouter.get('/:id', async (req: Request, res: Response) => {
 crmCreditNotesRouter.post('/', async (req: Request, res: Response) => {
   try {
     const payload = normalizeCreditNotePayload(req.body || {});
+    const taxIdError = validateBillingPartyTaxIds(payload, { allowBuyerPan: true });
+    if (taxIdError) {
+      return errorResponse(res, taxIdError, 400);
+    }
     if (mongoose.connection.readyState !== 1) {
       return successResponse(res, { _id: `local-cn-${Date.now()}`, ...payload }, 'Credit Note saved', 201);
     }
@@ -324,6 +329,10 @@ crmCreditNotesRouter.put('/:id', async (req: Request, res: Response) => {
   try {
     const rawId = decodeURIComponent(req.params.id);
     const payload = normalizeCreditNotePayload(req.body || {});
+    const taxIdError = validateBillingPartyTaxIds(payload, { allowBuyerPan: true });
+    if (taxIdError) {
+      return errorResponse(res, taxIdError, 400);
+    }
 
     if (mongoose.connection.readyState !== 1) {
       return successResponse(res, { _id: rawId, ...payload }, 'Credit Note updated');

@@ -88,7 +88,7 @@ export interface BlockerItem {
 export const DEFAULT_PRICING_CONFIG: ApprovedPricingConfig = {
   priceListVersion: 'Equipment / V2026.11',
   effectiveFrom: '2026-11-01',
-  validThrough: '2026-11-30',
+  validThrough: '2027-03-31',
   managerDiscountLimitPercent: 5,
   includeFreightInTaxBase: true,
   includeInstallationInTaxBase: true,
@@ -149,7 +149,14 @@ export async function getApprovedPricingConfig(): Promise<ApprovedPricingConfig>
   try {
     const doc = await CrmRecord.findOne({ key: 'quotations.pricingConfig' }).lean<any>();
     if (doc && !Array.isArray(doc) && doc.data && typeof doc.data === 'object') {
-      return { ...DEFAULT_PRICING_CONFIG, ...doc.data };
+      const merged = { ...DEFAULT_PRICING_CONFIG, ...doc.data };
+      if (
+        merged.priceListVersion === DEFAULT_PRICING_CONFIG.priceListVersion &&
+        doc.data.validThrough === '2026-11-30'
+      ) {
+        merged.validThrough = DEFAULT_PRICING_CONFIG.validThrough;
+      }
+      return merged;
     }
     await CrmRecord.findOneAndUpdate(
       { key: 'quotations.pricingConfig' },

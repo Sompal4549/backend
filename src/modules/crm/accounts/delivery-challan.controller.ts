@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import DeliveryChallan from '../../../models/delivery-challan.model';
 import { ClientModel } from '../../../models/client.model';
+import { validateBillingPartyTaxIds } from '../../../utils/gst-validator';
 
 export const getDeliveryChallans = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -84,6 +85,10 @@ export const getDeliveryChallanById = async (req: Request, res: Response, next: 
 export const createDeliveryChallan = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const challanData = { ...req.body };
+    const taxIdError = validateBillingPartyTaxIds(challanData, { allowBuyerPan: true });
+    if (taxIdError) {
+      return res.status(400).json({ success: false, message: taxIdError });
+    }
 
     if (challanData.client && String(challanData.client).match(/^[0-9a-fA-F]{24}$/)) {
       const clientDoc = await ClientModel.findById(challanData.client);
@@ -104,6 +109,10 @@ export const createDeliveryChallan = async (req: Request, res: Response, next: N
 export const updateDeliveryChallan = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
+    const taxIdError = validateBillingPartyTaxIds(req.body, { allowBuyerPan: true });
+    if (taxIdError) {
+      return res.status(400).json({ success: false, message: taxIdError });
+    }
     let challan = await DeliveryChallan.findById(id);
     if (!challan) {
       return res.status(404).json({ success: false, message: 'Delivery Challan not found' });

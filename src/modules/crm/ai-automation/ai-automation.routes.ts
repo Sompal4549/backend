@@ -19,14 +19,19 @@ export const crmAiAutomationRouter = Router();
 type RoleBucket = 'superadmin' | 'manager' | 'staff';
 
 function resolveRole(req: Request): RoleBucket {
-  const raw = String(req.headers['x-crm-role'] || req.query.role || 'Super Admin').toLowerCase();
+  const actor = (req as any).crmActor as { roleTier?: string; crmRole?: string } | undefined;
+  if (actor?.roleTier === 'superadmin') return 'superadmin';
+  if (actor?.roleTier === 'manager') return 'manager';
+  if (actor?.roleTier === 'user') return 'staff';
+  const raw = String(actor?.crmRole || 'User').toLowerCase();
   if (raw.includes('super')) return 'superadmin';
   if (raw.includes('manager') || raw.includes('admin')) return 'manager';
   return 'staff';
 }
 
 function resolveActor(req: Request): string {
-  return String(req.headers['x-crm-user'] || '').trim() || 'Executive A';
+  const actor = (req as any).crmActor as { name?: string } | undefined;
+  return actor?.name?.trim() || 'Executive A';
 }
 
 // ---------------------------------------------------------------------------

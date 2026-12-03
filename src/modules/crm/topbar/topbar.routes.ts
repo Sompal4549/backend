@@ -185,8 +185,10 @@ crmTopbarRouter.get('/approvals', async (_req, res) => {
     if (doc && doc.data) {
       return successResponse(res, doc.data, 'Approvals retrieved from database');
     }
-    await CrmRecord.create({ key: 'topbar.approvals', data: mockApprovals }).catch(() => {});
-  } catch {}
+    await CrmRecord.create({ key: 'topbar.approvals', data: mockApprovals }).catch(() => { });
+  } catch {
+    // fallback
+  }
   successResponse(res, mockApprovals, 'Approvals retrieved');
 });
 
@@ -202,12 +204,52 @@ crmTopbarRouter.post('/approvals/:id/decision', async (req, res) => {
       doc.markModified('data');
       await doc.save();
     }
-  } catch {}
+  } catch {
+    // fallback
+  }
   successResponse(res, { id, status: decision || 'approved', notes }, 'Decision recorded');
 });
 
-crmTopbarRouter.get('/follow-ups', (_req, res) => {
-  successResponse(res, mockFollowUps, 'Follow-ups retrieved');
+crmTopbarRouter.get('/follow-ups', async (_req, res) => {
+  try {
+    const doc = await CrmRecord.findOne({ key: 'topbar.followUps' }).lean<any>();
+    if (doc && !Array.isArray(doc) && Array.isArray(doc.data)) {
+      return successResponse(res, doc.data, 'Follow-ups retrieved');
+    }
+    await CrmRecord.findOneAndUpdate(
+      { key: 'topbar.followUps' },
+      { key: 'topbar.followUps', data: mockFollowUps },
+      { upsert: true },
+    ).catch(() => { });
+  } catch {
+    // fallback
+  }
+  return successResponse(res, mockFollowUps, 'Follow-ups retrieved');
+});
+
+crmTopbarRouter.post('/follow-ups/:id/reschedule', async (req, res) => {
+  const { id } = req.params;
+  const body = req.body || {};
+  try {
+    const doc = await CrmRecord.findOne({ key: 'topbar.followUps' });
+    const list = doc && Array.isArray(doc.data) ? [...doc.data] : [...mockFollowUps];
+    const nextList = list.map((f: any) =>
+      f.id === id
+        ? {
+          ...f,
+          time: body.newTime || body.time || (body.newDue ? `${body.newDue}` : f.time),
+          date: body.newDate || body.date || f.date,
+          bucket: body.bucket || 'scheduled',
+          rescheduleReason: body.reason || f.rescheduleReason,
+          status: { label: 'Rescheduled', tone: 'info' },
+        }
+        : f,
+    );
+    await CrmRecord.findOneAndUpdate({ key: 'topbar.followUps' }, { key: 'topbar.followUps', data: nextList }, { upsert: true });
+  } catch {
+    // fallback
+  }
+  return successResponse(res, { id, ...body }, 'Follow-up rescheduled successfully');
 });
 
 crmTopbarRouter.get('/notifications', (_req, res) => {

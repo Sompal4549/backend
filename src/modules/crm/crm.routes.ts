@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import path from 'path';
 import { successResponse } from '../../utils/api-response';
+import { authMiddleware } from '../../middlewares/auth.middleware';
+import { crmAccessMiddleware } from '../../middlewares/crm-access.middleware';
 import { validateFormData } from './forms/form-validation';
 import { CrmRecord } from '../../models/crm-record.model';
 
@@ -48,6 +50,7 @@ export const crmRouter = Router();
 
 // ─── CRM Authentication & Staff Identity ─────────────────────────────────────
 crmRouter.use('/auth', crmAuthRouter);
+crmRouter.use(authMiddleware, crmAccessMiddleware);
 crmRouter.use(crmMeRouter);
 crmRouter.use(crmAiAutomationRouter);
 
@@ -86,7 +89,7 @@ crmRouter.get('/users', async (_req, res) => {
     });
 
     return successResponse(res, items, 'Users list retrieved');
-  } catch (err: any) {
+  } catch {
     return successResponse(res, [], 'Users retrieved');
   }
 });
@@ -437,14 +440,6 @@ crmRouter.post('/forms/:formId', async (req, res) => {
   );
 });
 
-// Reschedule endpoints:
-crmRouter.post('/tasks/:id/reschedule', (req, res) => {
-  successResponse(res, { id: req.params.id, ...req.body }, 'Task rescheduled successfully');
-});
-crmRouter.post('/follow-ups/:id/reschedule', (req, res) => {
-  successResponse(res, { id: req.params.id, ...req.body }, 'Follow-up rescheduled successfully');
-});
-
 // Daily Reports (top-level endpoints):
 crmRouter.get('/daily-reports/today', async (_req, res) => {
   try {
@@ -453,7 +448,9 @@ crmRouter.get('/daily-reports/today', async (_req, res) => {
     if (doc?.data) {
       return successResponse(res, doc.data, 'Today daily report');
     }
-  } catch {}
+  } catch {
+    // fallback
+  }
   const { mockDailyReport } = await import('./tasks/tasks.routes');
   return successResponse(res, mockDailyReport, 'Today daily report');
 });
@@ -513,87 +510,6 @@ crmRouter.delete('/tasks/:id', async (req, res) => {
 // Work / Tasks (NO 307 REDIRECTS - Direct 200 OK responses):
 crmRouter.get('/work/overview', getWorkOverviewHandler);
 crmRouter.get('/work', getWorkOverviewHandler);
-
-const fullDailyReport = {
-  date: new Date().toISOString().slice(0, 10),
-  employee: 'Vijay Sharma',
-  department: 'Executive Management',
-  reviewer: 'Rajesh Kumar',
-  assignedBy: 'Board of Directors',
-  status: 'Submitted' as const,
-  approval: 'Approved by Vijay Sharma',
-  lines: [
-    {
-      id: 'r1',
-      taskId: 'TK0148',
-      activity: 'Quarterly sales review and forecast',
-      plannedHours: 2,
-      loggedHours: 2,
-      status: 'Completed' as const,
-      completion: 100,
-      remarks: 'Quarterly review complete. Sales target on track.',
-    },
-    {
-      id: 'r2',
-      taskId: 'TK0150',
-      activity: 'Approve pending quotations and discount requests',
-      plannedHours: 2,
-      loggedHours: 2,
-      status: 'Completed' as const,
-      completion: 100,
-      remarks: 'QT-0126 and QT-0130 approvals finalized.',
-    },
-    {
-      id: 'r3',
-      taskId: 'TK0151',
-      activity: 'Finalize production schedule for November',
-      plannedHours: 2,
-      loggedHours: 2,
-      status: 'Completed' as const,
-      completion: 100,
-      remarks: 'Reviewed with production lead Rajesh Kumar.',
-    },
-    {
-      id: 'r4',
-      taskId: 'TK0152',
-      activity: 'Key client check-in (Aarogya Ayurveda)',
-      plannedHours: 1.5,
-      loggedHours: 1.5,
-      status: 'Completed' as const,
-      completion: 100,
-      remarks: 'Discussed turnkey delivery timeline.',
-    },
-    {
-      id: 'r5',
-      taskId: 'TK0153',
-      activity: 'Staff capacity and allocation review',
-      plannedHours: 1,
-      loggedHours: 1,
-      status: 'In Progress' as const,
-      completion: 60,
-      remarks: 'Ongoing review with HR.',
-    },
-  ],
-  achievements: '• Quarterly forecast finalized.\n• Approved 3 key high-value quotations.\n• Production schedule aligned for dispatch deadlines.',
-  blockers: 'None.',
-  support: {
-    from: 'Operations',
-    person: 'Rajesh Kumar',
-    details: 'Ensure factory dispatch follows the agreed schedule.',
-  },
-  nextDayPlan: '• Review pending site surveys.\n• Team milestone standup meeting.\n• Vendor negotiations for raw brass fittings.',
-  reviewerRemarks: 'Outstanding work today. All priorities completed on time.',
-  attachments: [
-    { name: 'Daily_Report_Summary.pdf', size: '1.1 MB' },
-  ],
-};
-
-crmRouter.get('/daily-reports/today', (_req, res) => {
-  successResponse(res, fullDailyReport, 'Today daily report');
-});
-crmRouter.post('/daily-reports', (_req, res) => {
-  successResponse(res, { ok: true, message: 'Daily report submitted' }, 'Daily report submitted', 201);
-});
 
 // Operations & Facilities:
 crmRouter.get('/site-visits/new', (_req, res) =>
@@ -725,11 +641,11 @@ crmRouter.get('/calendar/work', async (_req, res) => {
   return successResponse(res, workCalendarData, 'Work calendar retrieved');
 });
 crmRouter.get('/calendar/service', (_req, res) => successResponse(res, serviceCalendarData, 'Service calendar retrieved'));
-crmRouter.get('/projects/timeline', (_req, res) => successResponse(res, projectsTimelineData, 'Projects timeline retrieved'));
 crmRouter.get('/reports/catalog', async (_req, res) => {
   try {
+    const { pathToFileURL } = await import('node:url');
     const catalogPath = path.resolve(__dirname, '../../../../ensis_crm/src/mocks/reports-catalog');
-    const mod = require(catalogPath);
+    const mod = await import(pathToFileURL(catalogPath).href);
     if (mod?.reportsCatalogMock) {
       return successResponse(res, mod.reportsCatalogMock, 'Reports catalog retrieved');
     }
@@ -1220,7 +1136,7 @@ crmRouter.get('/lookups', async (_req, res) => {
     };
 
     return successResponse(res, masterLookups, 'Master lookups retrieved');
-  } catch (err: any) {
+  } catch {
     return successResponse(res, {}, 'Master lookups');
   }
 });
@@ -1288,23 +1204,33 @@ crmRouter.get('/export/:entity', async (req, res) => {
       ];
       csvData = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
     } else if (entity === 'quotations') {
+      const { QuotationModel } = await import('../../models/quotation.model');
+      const quotes = await QuotationModel.find({ isDeleted: { $ne: true } }).sort({ createdAt: -1 }).lean();
       const headers = ['QuotationNo', 'Client', 'BusinessType', 'Value', 'Revision', 'Owner', 'Status'];
-      const rows = [
-        ['QT-0124', 'Aarogya Ayurveda', 'Equipment', '₹2.4L', 'Rev 1', 'Simran Kaur', 'Accepted'],
-        ['QT-0125', 'Serene Resort', 'Turnkey', '₹3.4L', 'Rev 2', 'Amit Mehta', 'Sent'],
-        ['QT-0126', 'Healing Centre', 'Consultancy', '₹1.6L', 'Rev 1', 'Ritu Sharma', 'Awaiting approval'],
-        ['QT-0127', 'Wellness Spa', 'Equipment', '₹1.8L', 'Rev 1', 'Amit Mehta', 'Draft'],
-        ['QT-0128', 'Ayurveda Care', 'Equipment', '₹2.1L', 'Rev 2', 'Simran Kaur', 'Negotiation'],
-      ];
-      csvData = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const rows = quotes.map((q: any) => [
+        `"${q.id || ''}"`,
+        `"${q.client?.name || ''}"`,
+        `"${q.businessType || 'Equipment'}"`,
+        `"${q.totalAmount ?? 0}"`,
+        `"Rev ${q.revision || 1}"`,
+        `"${q.owner || ''}"`,
+        `"${q.status || 'Draft'}"`,
+      ]);
+      csvData = [headers.join(','), ...rows.map((r: any) => r.join(','))].join('\n');
     } else if (entity === 'pipeline' || entity === 'opportunities') {
+      const { OpportunityModel } = await import('../../models/opportunity.model');
+      const opps = await OpportunityModel.find({ isDeleted: { $ne: true } }).sort({ createdAt: -1 }).lean();
       const headers = ['ID', 'Title', 'Client', 'Stage', 'Value', 'CloseDate', 'Owner'];
-      const rows = [
-        ['OP-0043', 'Aarogya Clinic Turnkey', 'Aarogya Ayurveda', 'Requirement Assessment', '₹18,00,000', '2026-12-25', 'Simran Kaur'],
-        ['OP-0044', 'Serene Resort Spa Equipment', 'Serene Resort', 'Proposal Preparation', '₹8,50,000', '2026-12-15', 'Amit Mehta'],
-        ['OP-0045', 'Veda Wellness Centre Expansion', 'Veda Clinic', 'Quotation Sent', '₹12,00,000', '2026-12-30', 'Ritu Sharma'],
-      ];
-      csvData = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const rows = opps.map((o: any) => [
+        `"${o.id || o._id}"`,
+        `"${o.title || ''}"`,
+        `"${o.clientName || o.client || ''}"`,
+        `"${o.stage || ''}"`,
+        `"${o.value ?? o.estimatedValue ?? 0}"`,
+        `"${o.expectedCloseDate || o.closeDate || ''}"`,
+        `"${o.owner || ''}"`,
+      ]);
+      csvData = [headers.join(','), ...rows.map((r: any) => r.join(','))].join('\n');
     } else {
       csvData = 'ID,Record,Status,ExportDate\n1,Record-1,Active,' + new Date().toISOString() + '\n';
     }

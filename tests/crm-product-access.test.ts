@@ -1,14 +1,17 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
-import { app } from './helpers';
+import { app, createTestAdmin } from './helpers';
 import { UserModel } from '../src/models/user.model';
 import { crmAuthService } from '../src/modules/crm/auth/auth.service';
 
 describe('CRM Product Access & Login Check', () => {
   let userId: string;
+  let adminToken: string;
   const email = 'access-test-user@ensis.in';
 
   beforeEach(async () => {
+    const sa = await createTestAdmin('access-sa@ensis.in');
+    adminToken = sa.token;
     await UserModel.deleteMany({ email });
     const user = await UserModel.create({
       name: 'Access Test User',
@@ -33,6 +36,7 @@ describe('CRM Product Access & Login Check', () => {
     // Toggle productAccess to 'both'
     const res = await request(app)
       .patch(`/api/v1/crm/settings/users/${userId}/product-access`)
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({ productAccess: 'both' });
 
     expect(res.status).toBe(200);
@@ -56,6 +60,7 @@ describe('CRM Product Access & Login Check', () => {
   it('rejects invalid productAccess values with 400', async () => {
     const res = await request(app)
       .patch(`/api/v1/crm/settings/users/${userId}/product-access`)
+      .set('Authorization', `Bearer ${adminToken}`)
       .send({ productAccess: 'invalid' });
 
     expect(res.status).toBe(400);

@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { EstimateModel } from '../../../models/estimate.model';
 import { successResponse, errorResponse } from '../../../utils/api-response';
+import { validateBillingPartyTaxIds } from '../../../utils/gst-validator';
 
 export const crmEstimatesRouter = Router();
 
@@ -49,7 +50,7 @@ export const DEFAULT_ESTIMATE_PAYLOAD = {
     contactPerson: 'Chiranjeev Sharma',
     contactNo: '9220408164',
     email: 'chiranjeev@namogangewellness.com',
-    gstin: '09AAAFCN9238F1Z6',
+    gstin: '09AAFCN9238F1Z6',
   },
   items: [
     {
@@ -278,6 +279,10 @@ crmEstimatesRouter.get('/:id', async (req: Request, res: Response) => {
 crmEstimatesRouter.post('/', async (req: Request, res: Response) => {
   try {
     const payload = normalizeEstimatePayload(req.body || {});
+    const taxIdError = validateBillingPartyTaxIds(payload, { allowBuyerPan: true });
+    if (taxIdError) {
+      return errorResponse(res, taxIdError, 400);
+    }
     if (mongoose.connection.readyState !== 1) {
       return successResponse(res, { _id: `local-est-${Date.now()}`, ...payload }, 'Estimate saved', 201);
     }
@@ -297,6 +302,10 @@ crmEstimatesRouter.put('/:id', async (req: Request, res: Response) => {
   try {
     const rawId = decodeURIComponent(req.params.id);
     const payload = normalizeEstimatePayload(req.body || {});
+    const taxIdError = validateBillingPartyTaxIds(payload, { allowBuyerPan: true });
+    if (taxIdError) {
+      return errorResponse(res, taxIdError, 400);
+    }
 
     if (mongoose.connection.readyState !== 1) {
       return successResponse(res, { _id: rawId, ...payload }, 'Estimate updated');
