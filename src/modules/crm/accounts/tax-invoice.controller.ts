@@ -101,6 +101,82 @@ export const getTaxInvoiceById = async (req: Request, res: Response, next: NextF
     const invoice = await q;
 
     if (!invoice) {
+      const [{ InvoiceModel }, { CrmRecord }] = await Promise.all([
+        import('../../../models/invoice.model'),
+        import('../../../models/crm-record.model'),
+      ]);
+      const [stdInv, wfRec]: [any, any] = await Promise.all([
+        InvoiceModel.findOne({ invoiceNumber: id }).lean(),
+        CrmRecord.findOne({ key: `workflow.invoice.${id}` }).lean(),
+      ]);
+      const wfPayload = wfRec?.data?.payload || wfRec?.data?.data || wfRec?.data;
+      if (stdInv || wfPayload) {
+        const billName =
+          stdInv?.billingAddress?.name || wfPayload?.client || 'Client';
+        const itemsSrc = stdInv?.items || wfPayload?.lines || [];
+        const mappedItems = itemsSrc.map((it: any, idx: number) => {
+          const qty = Number(it.quantity ?? it.qty ?? 1);
+          const rate = Number(it.price ?? it.rate ?? 0);
+          const disc = Number(it.discount ?? 0);
+          return {
+            sNo: idx + 1,
+            description: it.title || it.name || 'Item',
+            subDescription: it.spec || '',
+            hsn: it.hsn || '8419',
+            qty,
+            unit: it.unit || 'Nos',
+            rate,
+            discount: disc,
+            amount: Math.max(0, qty * rate - disc),
+            isPercentage: false,
+            type: 'item',
+          };
+        });
+        const taxable = Number(
+          stdInv?.subtotal ?? mappedItems.reduce((s: number, i: any) => s + Number(i.amount || 0), 0)
+        );
+        const gstTotal = Number(stdInv?.taxAmount ?? Math.round(taxable * 0.18));
+        const grand = Number(stdInv?.totalAmount ?? Math.round(taxable + gstTotal));
+        return res.status(200).json({
+          success: true,
+          data: {
+            _id: stdInv?._id || wfRec?._id || id,
+            code: id,
+            invoiceNo: stdInv?.invoiceNumber || wfPayload?.id || id,
+            invoiceDate: (stdInv?.createdAt ? new Date(stdInv.createdAt) : new Date()).toISOString().slice(0, 10),
+            poNo: wfPayload?.source || '',
+            deliveryChallanNo: '',
+            supplyDate: wfPayload?.date || '',
+            ewayBillNo: '',
+            placeOfSupply: wfPayload?.placeOfSupply || stdInv?.billingAddress?.state || 'Delhi (07)',
+            stateOfSupply: wfPayload?.placeOfSupply || stdInv?.billingAddress?.state || 'Delhi',
+            reverseCharge: 'No',
+            copyType: 'ORIGINAL INVOICE',
+            isInterstate: false,
+            seller: wfPayload?.seller || undefined,
+            buyer: {
+              name: billName,
+              company: billName,
+              address: stdInv?.billingAddress?.address || wfPayload?.city || '',
+              contactPerson: billName,
+              email: '',
+              mobile: stdInv?.billingAddress?.phone || '',
+              gstin: stdInv?.gstNumber || '',
+              stateCode: '',
+            },
+            items: mappedItems,
+            subTotal: taxable,
+            taxableAmount: taxable,
+            cgstRate: 9,
+            cgstAmount: Math.round(gstTotal / 2),
+            sgstRate: 9,
+            sgstAmount: Math.round(gstTotal / 2),
+            igstRate: 0,
+            igstAmount: 0,
+            grandTotal: grand,
+          },
+        });
+      }
       return res.status(404).json({
         success: false,
         message: 'Tax Invoice not found',

@@ -75,6 +75,10 @@ describe('Staff set-password & auto employee ID', () => {
   });
 
   it('requires an admin token', async () => {
+    // Dev fallback in authMiddleware auto-attaches any admin when no token is
+    // sent, so clear admins first to force a real 401.
+    await UserModel.deleteMany({ role: { $in: ['admin', 'superadmin'] } });
+
     const res = await request(app)
       .post('/api/v1/users/admin/staff/64b000000000000000000000/set-password')
       .send({ password: 'NewPass@123' });

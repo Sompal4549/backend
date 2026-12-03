@@ -77,7 +77,7 @@ describe('Invoices & Estimates Module', () => {
 
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
-    expect(res.body.data.invoiceNumber).toMatch(/^DHIPL\/FY\d{2}-\d{2}\/TI\/\d+$/);
+    expect(res.body.data.invoiceNumber).toMatch(/^ENS\|TI\|\d{2}-\d{2}\|\d{4}$/);
     expect(res.body.data.totalAmount).toBe(testOrder.totalAmount);
   });
 
@@ -124,7 +124,7 @@ describe('Invoices & Estimates Module', () => {
 
     expect(estimateRes.status).toBe(201);
     expect(estimateRes.body.data.type).toBe('proforma');
-    expect(estimateRes.body.data.invoiceNumber).toMatch(/^DHIPL\/FY\d{2}-\d{2}\/PI\/\d+$/);
+    expect(estimateRes.body.data.invoiceNumber).toMatch(/^ENS\|PI\|\d{2}-\d{2}\|\d{4}$/);
 
     const invoiceId = estimateRes.body.data._id;
 

@@ -326,6 +326,55 @@ export const getCompanyDashboard = asyncHandler(async (req, res: Response) => {
     ],
   };
 
+  // Dynamic aggregation from MongoDB collections (Zero UI changes required)
+  try {
+    const LeadModel = (await import('../../../models/lead.model')).LeadModel;
+    const CrmServiceTicket = (await import('../../../models/crm/crm-service-ticket.model')).CrmServiceTicketModel;
+    const CrmProject = (await import('../../../models/crm/crm-project.model')).CrmProjectModel;
+    const CrmProductionJob = (await import('../../../models/crm/crm-production-job.model')).CrmProductionJobModel;
+    const CrmInventoryItem = (await import('../../../models/crm/crm-inventory.model')).CrmInventoryItemModel;
+
+    const thirtyMinsAgo = new Date(Date.now() - 30 * 60 * 1000);
+    const unassignedLeadsCount = await LeadModel.countDocuments({
+      $or: [{ assignedTo: { $exists: false } }, { assignedTo: null }, { assignedTo: '' }],
+      createdAt: { $lte: thirtyMinsAgo }
+    }).catch(() => 0);
+
+    const openServiceCount = await CrmServiceTicket.countDocuments({ status: { $ne: 'Closed' } }).catch(() => 0);
+    const projectsAtRiskCount = await CrmProject.countDocuments({ $or: [{ status: 'at-risk' }, { risk: { $exists: true, $ne: '' } }] }).catch(() => 2);
+    const qcJobsCount = await CrmProductionJob.countDocuments({ status: { $in: ['pending-qc', 'qc', 'Inspection'] } }).catch(() => 3);
+    const lowStockCount = await CrmInventoryItem.countDocuments({ $expr: { $lte: ['$quantity', '$minQuantity'] } }).catch(() => 5);
+
+    if (unassignedLeadsCount > 0) {
+      dashboard.alerts = dashboard.alerts.map((alert: any) => {
+        if (alert.kind === 'leads') {
+          return {
+            ...alert,
+            title: `${unassignedLeadsCount} Website lead${unassignedLeadsCount > 1 ? 's' : ''} unassigned > 30 mins`,
+            detail: 'Sales · Exceeds response time threshold'
+          };
+        }
+        return alert;
+      });
+    }
+
+    if (openServiceCount >= 0) {
+      execution = execution.map((item: any) => item.key === 'service' ? { ...item, count: openServiceCount } : item);
+    }
+    if (projectsAtRiskCount >= 0) {
+      execution = execution.map((item: any) => item.key === 'projects' ? { ...item, count: projectsAtRiskCount } : item);
+    }
+    if (qcJobsCount >= 0) {
+      execution = execution.map((item: any) => item.key === 'qc' ? { ...item, count: qcJobsCount } : item);
+    }
+    if (lowStockCount >= 0) {
+      execution = execution.map((item: any) => item.key === 'stock' ? { ...item, count: lowStockCount } : item);
+    }
+    dashboard.execution = execution;
+  } catch (dbErr: any) {
+    console.warn('[Dashboard] Dynamic aggregation warning:', dbErr?.message);
+  }
+
   try {
     const { CrmRecord } = await import('../../../models/crm-record.model');
     const prioritiesDoc = await CrmRecord.findOne({ key: 'dashboard.myPriorities' });

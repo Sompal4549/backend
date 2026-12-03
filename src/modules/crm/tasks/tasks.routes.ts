@@ -477,10 +477,11 @@ crmTasksRouter.post('/:id/review', async (req, res) => {
   return successResponse(res, { id, status: decision }, 'Task reviewed');
 });
 
-crmTasksRouter.post('/:id/comments', async (req, res) => {
+crmTasksRouter.post('/:id/comments', async (req: any, res) => {
   const id = req.params.id;
   const body = req.body || {};
   const text = typeof body.text === 'string' ? body.text.trim() : '';
+  const actorName = req.crmActor?.name || 'Admin';
   if (!text) return successResponse(res, { id, comment: body }, 'Comment added', 400);
   try {
     const { CrmRecord } = await import('../../../models/crm-record.model');
@@ -498,7 +499,7 @@ crmTasksRouter.post('/:id/comments', async (req, res) => {
       if (!Array.isArray(task.comments)) task.comments = [];
       task.comments.push({
         id: `cmt-${Date.now().toString().slice(-4)}`,
-        by: body.by || 'Vijay Sharma',
+        by: body.by || actorName,
         at: 'Just now',
         text,
       });
@@ -708,7 +709,8 @@ crmTasksRouter.post('/', async (req, res) => {
     status: body.status || 'To Do',
     action: 'Open',
     instructions: body.description || body.instructions || '',
-    reviewer: body.reviewer || 'Vijay Sharma',
+    assignedBy: { name: (req as any).crmActor?.name || body.assignedBy || 'Admin', role: (req as any).crmActor?.role || 'Super Admin' },
+    reviewer: body.reviewer || (req as any).crmActor?.name || 'Admin',
     createdAt: new Date().toISOString(),
   };
 

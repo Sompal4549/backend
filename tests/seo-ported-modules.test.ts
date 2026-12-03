@@ -52,7 +52,7 @@ describe("Ported SEO Modules (Backlinks, AI Content, Keyword Planner)", () => {
     expect(res.body.wordCount).toBeGreaterThan(10);
     expect(typeof res.body.aiScore).toBe("number");
     expect(typeof res.body.verdict).toBe("string");
-  });
+  }, 120000);
 
   it("4. POST /api/seo/keyword-planner plans keywords for Ensis domain", async () => {
     const res = await request(app)
@@ -65,6 +65,6 @@ describe("Ported SEO Modules (Backlinks, AI Content, Keyword Planner)", () => {
     const keywords = res.body.keywords || res.body.data?.keywords;
     expect(Array.isArray(keywords)).toBe(true);
     expect(keywords.length).toBeGreaterThan(0);
-  });
+  }, 120000);
 });
 

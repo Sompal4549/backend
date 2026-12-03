@@ -265,25 +265,24 @@ crmMarketingRouter.post('/campaigns/save', async (req, res) => {
     const body = req.body || {};
     const code = body.code || `CMP-${Date.now().toString().slice(-4)}`;
     const saved = await CampaignModel.findOneAndUpdate(
-      { code },
+      { id: code },
       {
         $set: {
-          code,
           name: body.name || 'Panchakarma catalogue follow-up',
-          purpose: body.purpose || 'Marketing / equipment catalogue',
           channel: body.channel || 'Email',
+          channelDetails: `${body.channel || 'Email'} campaign`,
           owner: body.owner || 'Neha Singh / Marketing',
-          segment: body.segment || 'Qualified equipment enquiries',
-          eligibleCount: Number(body.eligibleCount ?? 0),
-          suppressedCount: Number(body.suppressedCount ?? 0),
+          objective: body.purpose || 'Marketing / equipment catalogue',
+          eligibleAudience: Number(body.eligibleCount ?? 0),
+          excludedCount: Number(body.suppressedCount ?? 0),
           status: body.status || 'Draft',
           templateName: body.templateName || 'Catalogue template / v2',
-          updatedAt: new Date(),
         },
       },
       { upsert: true, new: true }
     ).lean();
-    return successResponse(res, saved, 'Campaign saved to database');
+    if (!saved) return res.status(500).json({ success: false, message: 'Failed to save campaign' });
+    return successResponse(res, { ...(saved as Record<string, any>), code: (saved as Record<string, any>).id }, 'Campaign saved to database');
   } catch (err: any) {
     return res.status(500).json({ success: false, message: err?.message || 'Failed to save campaign' });
   }

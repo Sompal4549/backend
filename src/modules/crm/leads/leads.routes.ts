@@ -13,6 +13,7 @@ import {
   postMatchDecision,
   updateNextAction,
   recordConversation,
+  logLeadActivity,
 } from './leads.controller';
 import { authMiddleware } from '../../../middlewares/auth.middleware';
 import { crmAccessMiddleware } from '../../../middlewares/crm-access.middleware';
@@ -31,5 +32,6 @@ crmLeadsRouter.post('/', createLead);
 crmLeadsRouter.put('/:id', updateLead);
 crmLeadsRouter.post('/:id/next-action', updateNextAction);
 crmLeadsRouter.post('/:id/conversation', recordConversation);
-crmLeadsRouter.delete('/:id', deleteLead);
+  crmLeadsRouter.post('/:id/activities', logLeadActivity);
+  crmLeadsRouter.delete('/:id', deleteLead);
 crmLeadsRouter.put('/:id/reassign', reassignLead);

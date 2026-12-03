@@ -11,20 +11,20 @@ describe('CRM Credit Notes & Estimates API', () => {
   });
 
   it('lists default Credit Note matching NGW/CRD/26-27/008 and supports CRUD', async () => {
-    const listRes = await request(app).get('/api/v1/crm/credit-notes').set('Authorization', `Bearer ${adminToken}`);
+    const listRes = await request(app).get('/api/v1/credit-notes').set('Authorization', `Bearer ${adminToken}`);
     expect(listRes.status).toBe(200);
     expect(listRes.body.success).toBe(true);
     expect(listRes.body.data.items.length).toBeGreaterThanOrEqual(1);
     expect(listRes.body.data.items[0].creditNoteDetails.creditNoteNo).toBe('NGW/CRD/26-27/008');
 
     const nextRes = await request(app)
-      .get('/api/v1/crm/credit-notes/next-code')
+      .get('/api/v1/credit-notes/next-code')
       .set('Authorization', `Bearer ${adminToken}`);
     expect(nextRes.status).toBe(200);
     expect(nextRes.body.data.code).toMatch(/^CRN-\d{4}-\d{4}$/);
 
     const createRes = await request(app)
-      .post('/api/v1/crm/credit-notes')
+      .post('/api/v1/credit-notes')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         buyer: { name: 'TEST BUYER ORG', address: 'Delhi', contactPerson: 'Ravi', email: 'ravi@test.in', mobile: '9999999999', gstin: '07AAAAA0000A1Z5' },
@@ -49,13 +49,13 @@ describe('CRM Credit Notes & Estimates API', () => {
     expect(createdId).toBeTruthy();
 
     const getRes = await request(app)
-      .get(`/api/v1/crm/credit-notes/${createdId}`)
+      .get(`/api/v1/credit-notes/${createdId}`)
       .set('Authorization', `Bearer ${adminToken}`);
     expect(getRes.status).toBe(200);
     expect(getRes.body.data.creditNoteNo).toBe('NGW/CRD/26-27/099');
 
     const updateRes = await request(app)
-      .put(`/api/v1/crm/credit-notes/${createdId}`)
+      .put(`/api/v1/credit-notes/${createdId}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         creditNoteDetails: {
@@ -67,7 +67,7 @@ describe('CRM Credit Notes & Estimates API', () => {
     expect(updateRes.body.data.reasonHeading).toBe('Updated Reason');
 
     const delRes = await request(app)
-      .delete(`/api/v1/crm/credit-notes/${createdId}`)
+      .delete(`/api/v1/credit-notes/${createdId}`)
       .set('Authorization', `Bearer ${adminToken}`);
     expect(delRes.status).toBe(200);
   });

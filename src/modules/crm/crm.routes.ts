@@ -245,6 +245,7 @@ crmRouter.post('/forms/:formId', async (req, res) => {
   const prefix = formId.replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || 'FRM';
   const id = `${prefix}-${Date.now().toString().slice(-4)}`;
   const body = req.body || {};
+  const actorName = (req as any).crmActor?.name || 'Admin';
 
   // Server-side validation against form definitions
   const validation = validateFormData(formId, body);
@@ -326,7 +327,7 @@ crmRouter.post('/forms/:formId', async (req, res) => {
       const newActivity = {
         id: `act-${Date.now().toString().slice(-4)}`,
         at: 'Just now',
-        by: body.owner || 'Vijay Sharma',
+        by: body.owner || actorName,
         text: `Task assigned: ${body.title || 'Untitled Task'}`,
         module: body.department || 'Management',
       };
@@ -412,7 +413,7 @@ crmRouter.post('/forms/:formId', async (req, res) => {
       const newActivity = {
         id: `act-${Date.now().toString().slice(-4)}`,
         at: 'Just now',
-        by: body.owner || 'Vijay Sharma',
+        by: body.owner || actorName,
         text: `Logged ${body.channel || 'communication'} with ${body.contact || 'contact'}: ${body.outcome || 'Logged'}`,
         module: 'Sales',
       };
@@ -860,7 +861,7 @@ const mockNotifications = [
   { id: 'nt-2', title: 'Quotation Approved', body: 'Discount approval granted for QT-2026-0130.', time: '1 hour ago', read: false },
 ];
 
-crmRouter.get('/approvals', async (_req, res) => {
+crmRouter.get('/approvals', async (req: any, res) => {
   try {
     const { QuotationModel } = await import('../../models/quotation.model');
     const pendingQuotes = await QuotationModel.find({
@@ -886,7 +887,7 @@ crmRouter.get('/approvals', async (_req, res) => {
           reason: q.sendBlockedReasons?.[0] || q.revisionReason || `Discount ₹${Number(q.discount || 0).toLocaleString('en-IN')} review`,
           status: isPending ? 'pending' : 'approved',
           assignedToMe: isPending,
-          approver: q.reviewer || q.approvedBy || 'Vijay Sharma',
+          approver: q.reviewer || q.approvedBy || req.crmActor?.name || 'Admin',
           details: {
             client: q.client?.name || 'Client',
             linkedRecord: q.opportunity || q.id,

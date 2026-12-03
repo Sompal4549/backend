@@ -53,8 +53,7 @@ async function resolveLeadDoc(id: string): Promise<any | null> {
   return LeadModel.findOne({ isDeleted: { $ne: true } }).sort({ createdAt: -1 }).lean().catch(() => null);
 }
 
-async function appendLeadActivity(targetId: string, input: { by: string; text: string; channel: string }) {
-  const actDoc = await CrmRecord.findOne({ key: `lead_act_${targetId}` }).lean<any>().catch(() => null);
+export async function appendLeadActivity(targetId: string, input: { by: string; text: string; channel: string }) {  const actDoc = await CrmRecord.findOne({ key: `lead_act_${targetId}` }).lean<any>().catch(() => null);
   const prevActs = actDoc && !Array.isArray(actDoc) && Array.isArray(actDoc.data) ? actDoc.data : [];
   const entry = {
     id: `act-${Date.now().toString().slice(-4)}`,

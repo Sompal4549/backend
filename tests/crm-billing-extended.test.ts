@@ -14,7 +14,7 @@ describe('CRM Extended Billing Endpoints (Delivery Challans, Job Orders, Product
     {
       name: 'Delivery Challan',
       path: '/api/v1/crm/delivery-challans',
-      numberField: 'deliveryChallanNo',
+      numberField: 'challanNo',
       samplePayload: {
         buyer: { name: 'TEST CLIENT PVT LTD', contactPerson: 'John Doe', gstin: '09ABCDE1234F1Z5' },
         items: [{ sNo: 1, description: 'EXHIBITION STALL', hsn: '998596', qty: 1, unit: 'Nos', rate: 11000, amount: 11000 }],
@@ -26,22 +26,19 @@ describe('CRM Extended Billing Endpoints (Delivery Challans, Job Orders, Product
       path: '/api/v1/crm/job-orders',
       numberField: 'jobOrderNo',
       samplePayload: {
-        client: 'TEST CLIENT',
-        salesOrder: 'SO-001',
-        product: 'Test Product',
-        items: [{ sNo: 1, name: 'Item 1', qty: 2, unit: 'Nos', rate: 5000 }],
-        grandTotal: 11800,
+        buyerName: 'TEST CLIENT',
+        projectName: 'Test Project',
+        items: [{ sNo: 1, description: 'Item 1', qty: 2, unit: 'Nos' }],
       },
     },
     {
       name: 'Production Order',
       path: '/api/v1/crm/production-orders',
-      numberField: 'productionOrderNo',
+      numberField: 'prodOrdNo',
       samplePayload: {
-        jobOrder: 'JO-001',
-        client: 'TEST CLIENT',
-        items: [{ sNo: 1, name: 'Production Item', qty: 1, unit: 'Nos', rate: 10000 }],
-        grandTotal: 11800,
+        buyerName: 'TEST CLIENT',
+        jobOrderNo: 'JO-001',
+        items: [{ sNo: 1, description: 'Production Item', qty: 1, unit: 'Nos' }],
       },
     },
     {
@@ -85,7 +82,8 @@ describe('CRM Extended Billing Endpoints (Delivery Challans, Job Orders, Product
           .set('Authorization', `Bearer ${adminToken}`);
         expect(res.status).toBe(200);
         expect(res.body.success).toBe(true);
-        expect(Array.isArray(res.body.data)).toBe(true);
+        const list = Array.isArray(res.body.data) ? res.body.data : res.body.data?.items;
+        expect(Array.isArray(list)).toBe(true);
       });
     });
   }
@@ -101,7 +99,7 @@ describe('CRM Accounts POST Endpoints', () => {
 
   it('POST /api/v1/crm/accounts/receipts creates receipt', async () => {
     const res = await request(app)
-      .post('/api/v1/crm/accounts/receipt')
+      .post('/api/v1/crm/accounts/receipts')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         voucher: 'RCV-001',
@@ -117,7 +115,7 @@ describe('CRM Accounts POST Endpoints', () => {
 
   it('POST /api/v1/crm/accounts/expenses creates expense', async () => {
     const res = await request(app)
-      .post('/api/v1/crm/accounts/expense')
+      .post('/api/v1/crm/accounts/expenses')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         voucher: 'EXP-001',

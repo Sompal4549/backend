@@ -1,7 +1,7 @@
 import { Response } from 'express';
 import { successResponse } from '../../../utils/api-response';
 import { asyncHandler } from '../../../utils/async-handler';
-import { leadsService } from './leads.service';
+import { leadsService, appendLeadActivity } from './leads.service';
 
 export const getLeadsOverview = asyncHandler(async (req, res: Response) => {
   const role = (req.query.role as string) || (req as any).user?.crmRole || (req as any).user?.role;
@@ -84,6 +84,16 @@ export const recordConversation = asyncHandler(async (req, res: Response) => {
     by: actor?.name || req.body?.by || 'Executive',
   });
   successResponse(res, result, 'Conversation updated', 201);
+});
+
+export const logLeadActivity = asyncHandler(async (req: any, res: Response) => {
+  const actor = (req as any).crmActor;
+  await appendLeadActivity(req.params.id, {
+    by: req.body.handledBy || req.body.by || actor?.name || 'Executive',
+    text: req.body.notes || '',
+    channel: req.body.channel || req.body.type || 'Call',
+  });
+  successResponse(res, { id: req.params.id }, 'Lead activity logged', 201);
 });
 
 export const batchImport = asyncHandler(async (req, res: Response) => {
