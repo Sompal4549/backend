@@ -5,12 +5,19 @@ import { successResponse } from '../../../utils/api-response';
 export const crmReportsRouter = Router();
 
 let reportPagesMock: Record<string, any> = {};
-try {
-  const reportsPath = path.resolve(__dirname, '../../../../../ensis_crm/src/mocks/report-pages');
-  const mod = require(reportsPath);
-  reportPagesMock = mod.reportPagesMock || {};
-} catch (err) {
-  console.warn('[CRM Reports] Warning: Could not load frontend report-pages mock:', (err as any)?.message);
+let reportPagesLoaded = false;
+
+async function loadReportPages() {
+  if (reportPagesLoaded) return;
+  reportPagesLoaded = true;
+  try {
+    const { pathToFileURL } = await import('node:url');
+    const reportsPath = path.resolve(__dirname, '../../../../../ensis_crm/src/mocks/report-pages.ts');
+    const mod = await import(pathToFileURL(reportsPath).href);
+    reportPagesMock = mod.reportPagesMock || {};
+  } catch (err) {
+    console.warn('[CRM Reports] Warning: Could not load frontend report-pages mock:', (err as any)?.message);
+  }
 }
 
 crmReportsRouter.get('/overview', (_req, res) => {
@@ -58,7 +65,8 @@ crmReportsRouter.get('/catalog', (_req, res) => {
   successResponse(res, catalog, 'Reports catalog retrieved');
 });
 
-crmReportsRouter.get('/:key', (req, res) => {
+crmReportsRouter.get('/:key', async (req, res) => {
+  await loadReportPages();
   const key = req.params.key;
   const page = reportPagesMock[key];
   if (page && page.layout) {

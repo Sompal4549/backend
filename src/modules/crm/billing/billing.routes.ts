@@ -1,8 +1,8 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import type { Model } from 'mongoose';
-import { CrmTaxInvoiceModel } from './tax-invoice.model';
+import { TaxInvoiceModel } from '../../../models/tax-invoice.model';
 import { CrmProformaInvoiceModel } from './proforma-invoice.model';
-import { CrmCreditNoteModel } from './credit-note.model';
+import { CreditNoteModel } from '../../../models/credit-note.model';
 import { validateBillingPartyTaxIds } from '../../../utils/gst-validator';
 
 interface BillingRouterConfig {
@@ -202,7 +202,7 @@ function createBillingRouter(config: BillingRouterConfig): Router {
 }
 
 export const crmTaxInvoiceRouter = createBillingRouter({
-  model: CrmTaxInvoiceModel,
+  model: TaxInvoiceModel,
   label: 'Tax Invoice',
   numberField: 'invoiceNo',
   codePrefix: 'INV',
@@ -222,7 +222,7 @@ export const crmProformaInvoiceRouter = createBillingRouter({
 });
 
 export const crmCreditNoteRouter = createBillingRouter({
-  model: CrmCreditNoteModel,
+  model: CreditNoteModel,
   label: 'Credit Note',
   numberField: 'creditNoteNo',
   codePrefix: 'CN',

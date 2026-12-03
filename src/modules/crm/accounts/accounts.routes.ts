@@ -4,7 +4,7 @@ import { inPeriod, isOverdue, optionMatch, readQuery, textMatch, textMatchKey } 
 import { ClientModel } from '../../../models/client.model';
 import { TaxInvoiceModel } from '../../../models/tax-invoice.model';
 import { InvoiceModel } from '../../../models/invoice.model';
-import { CrmCreditNoteModel } from '../billing/credit-note.model';
+import { CreditNoteModel } from '../../../models/credit-note.model';
 import { DebitNoteModel } from '../../../models/debit-note.model';
 import {
   getStoredAccountsLedger,
@@ -330,7 +330,7 @@ crmAccountsRouter.get('/lookups', async (_req, res) => {
     const [clientsFromModel, taxInvoiceBuyers, creditNoteBuyers, debitNoteBuyers] = await Promise.all([
       ClientModel.find({ isDeleted: { $ne: true } }).select('name').lean(),
       TaxInvoiceModel.find({ isDeleted: { $ne: true } }).distinct('buyer.name').lean(),
-      CrmCreditNoteModel.find({ isDeleted: { $ne: true } }).distinct('buyer.name').lean(),
+      CreditNoteModel.find({ isDeleted: { $ne: true } }).distinct('buyer.name').lean(),
       DebitNoteModel.find({ isDeleted: { $ne: true } }).distinct('buyer.name').lean(),
     ]);
 
@@ -608,7 +608,7 @@ async function buildStatement(req: Request) {
   const [taxInvoices, invoices, creditNotes, debitNotes, ledger] = await Promise.all([
     TaxInvoiceModel.find({ isDeleted: { $ne: true } }).lean(),
     InvoiceModel.find({}).lean() as any,
-    CrmCreditNoteModel.find({ isDeleted: { $ne: true } }).lean(),
+    CreditNoteModel.find({ isDeleted: { $ne: true } }).lean(),
     DebitNoteModel.find({ isDeleted: { $ne: true } }).lean(),
     getStoredAccountsLedger(),
   ]);

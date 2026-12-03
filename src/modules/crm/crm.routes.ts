@@ -1196,13 +1196,44 @@ crmRouter.get('/export/:entity', async (req, res) => {
       ]);
       csvData = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
     } else if (entity === 'purchase') {
-      const headers = ['RequestID', 'Item', 'RequestedBy', 'RequiredDate', 'Status', 'EstimatedValue'];
-      const rows = [
-        ['MR-2026-0045', 'Brass Valves & Fittings', 'Amit Kumar', '2026-11-25', 'Pending Approval', '₹45,000'],
-        ['MR-2026-0046', 'Teak Wood Planks', 'Rajesh Kumar', '2026-11-28', 'Approved', '₹1,20,000'],
-        ['MR-2026-0047', 'Digital Temperature Controllers', 'Sandeep Kumar', '2026-12-02', 'Ordered', '₹35,000'],
-      ];
-      csvData = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const { CrmPurchaseDocModel } = await import('../../models/crm/crm-purchase-doc.model');
+      const docs = await CrmPurchaseDocModel.find({ isDeleted: { $ne: true } }).sort({ createdAt: -1 }).lean();
+      const requestsDocs = docs.filter((d: any) => d.kind === 'request');
+      const ordersDocs = docs.filter((d: any) => d.kind === 'order');
+      const fmtInr = (val: number) => `₹${Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const requests = requestsDocs.map((d: any) => ({
+        id: d.id,
+        linkedTo: d.linkedTo || '-',
+        material: d.title || d.payload?.material || 'Material',
+        requestedBy: d.requestedBy || 'Amit Kumar',
+        requiredDate: d.dueDate || d.date || '',
+        estimate: fmtInr(d.totalAmount || 0),
+        status: { label: d.status || 'Awaiting approval', tone: d.statusTone || 'warning', icon: d.statusIcon || 'clock' },
+        action: d.payload?.action || 'Review',
+      }));
+      const purchaseOrders = ordersDocs.map((d: any) => ({
+        id: d.id,
+        vendor: d.vendor || d.supplier || '',
+        linkedTo: d.linkedTo || '-',
+        total: fmtInr(d.totalAmount || 0),
+        orderDate: d.date || '',
+        expected: d.dueDate || '',
+        received: d.receivedSummary || '0% (0 / 0)',
+        status: { label: d.status || 'Confirmed', tone: d.statusTone || 'success', icon: d.statusIcon || 'check' },
+      }));
+      const allData = [...requests, ...purchaseOrders];
+      const headers = ['ID', 'Type', 'Material', 'RequestedBy', 'RequiredDate', 'EstimatedValue', 'Received', 'Status'];
+      csvData = headers.join(',');
+      csvData += '\n' + allData.map((row: any) => [
+        row.id,
+        row.id.startsWith('PO-') ? 'Order' : 'Request',
+        row.material,
+        row.requestedBy,
+        row.requiredDate,
+        row.estimate,
+        row.received,
+        row.status.label,
+      ].join(','));
     } else if (entity === 'quotations') {
       const { QuotationModel } = await import('../../models/quotation.model');
       const quotes = await QuotationModel.find({ isDeleted: { $ne: true } }).sort({ createdAt: -1 }).lean();

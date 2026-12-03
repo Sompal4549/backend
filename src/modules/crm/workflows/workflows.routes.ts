@@ -6,11 +6,12 @@ import {
   recordExpense,
   recordVendorPayment,
 } from '../accounts/accounts-ledger.service';
+import { handleOperationalWorkflow } from '../crm-operations.service';
 import { validateOptionalTaxIds } from '../../../utils/gst-validator';
 
 export const crmWorkflowsRouter = Router();
 
-crmWorkflowsRouter.post('/:form', async (req, res) => {
+crmWorkflowsRouter.post('/:form', async (req: any, res) => {
   const form = req.params.form;
   const body = req.body || {};
   const intent = String(body.intent || 'submit').toLowerCase();
@@ -35,6 +36,9 @@ crmWorkflowsRouter.post('/:form', async (req, res) => {
     } else if (form === 'expense' && payload && typeof payload === 'object') {
       const saved = await recordExpense(intent, payload);
       id = saved.id;
+    } else if (payload && typeof payload === 'object') {
+      const opId = await handleOperationalWorkflow(form, intent, payload, req.crmActor?.name || 'System');
+      if (opId) id = opId;
     }
     const { CrmRecord } = await import('../../../models/crm-record.model');
     await CrmRecord.create({
