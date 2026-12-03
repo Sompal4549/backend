@@ -128,4 +128,77 @@ describe('CRM Accounts POST Endpoints', () => {
     expect([200, 201]).toContain(res.status);
     expect(res.body.success).toBe(true);
   });
+
+  it('GET /api/v1/crm/accounts/receipts/:id returns the created receipt', async () => {
+    const created = await request(app)
+      .post('/api/v1/crm/accounts/receipts')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        id: 'RC-GET-TEST',
+        dateTime: new Date().toISOString().slice(0, 16),
+        client: 'Get By Id Client',
+        amount: 2500,
+        method: 'UPI',
+        reference: 'GET-BY-ID',
+      });
+    expect([200, 201]).toContain(created.status);
+
+    const res = await request(app)
+      .get('/api/v1/crm/accounts/receipts/RC-GET-TEST')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.id).toBe('RC-GET-TEST');
+    expect(res.body.data.amount).toBe(2500);
+  });
+
+  it('GET /api/v1/crm/accounts/expenses/:id returns the created expense', async () => {
+    const created = await request(app)
+      .post('/api/v1/crm/accounts/expenses')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        id: 'EXP-GET-TEST',
+        date: new Date().toISOString().split('T')[0],
+        description: 'Get by id expense',
+        amount: 750,
+        mode: 'Cash',
+      });
+    expect([200, 201]).toContain(created.status);
+
+    const res = await request(app)
+      .get('/api/v1/crm/accounts/expenses/EXP-GET-TEST')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.id).toBe('EXP-GET-TEST');
+    expect(res.body.data.amount).toBe(750);
+  });
+
+  it('GET /api/v1/crm/accounts/vendor-payments/:id returns the created payment', async () => {
+    const created = await request(app)
+      .post('/api/v1/crm/accounts/vendor-payments')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        id: 'PAY-GET-TEST',
+        date: new Date().toISOString().split('T')[0],
+        vendor: 'Get By Id Vendor',
+        amount: 1200,
+        mode: 'Bank Transfer',
+      });
+    expect([200, 201]).toContain(created.status);
+
+    const res = await request(app)
+      .get('/api/v1/crm/accounts/vendor-payments/PAY-GET-TEST')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.id).toBe('PAY-GET-TEST');
+    expect(res.body.data.amount).toBe(1200);
+  });
+
+  it('GET /api/v1/crm/accounts/receipts/:id returns 404 for unknown id', async () => {
+    const res = await request(app)
+      .get('/api/v1/crm/accounts/receipts/NO-SUCH-RECEIPT')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(404);
+    expect(res.body.success).toBe(false);
+  });
 });

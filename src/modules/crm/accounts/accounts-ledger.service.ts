@@ -276,3 +276,12 @@ export async function getStoredAccountsLedger() {
   ]);
   return { receipts, vendorPayments, expenses };
 }
+
+/** Finds one stored workflow record (receipt / expense / vendor payment) by id. */
+export async function findStoredRecord(
+  key: 'accounts.receipts' | 'accounts.expenses' | 'accounts.vendorPayments',
+  id: string,
+): Promise<WorkflowLedgerRecord | null> {
+  const items = await readListRecord(key);
+  return items.find((r) => String(r.id) === String(id)) || null;
+}

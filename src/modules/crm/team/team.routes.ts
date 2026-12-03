@@ -93,6 +93,79 @@ crmTeamRouter.get('/attendance', async (req, res) => {
   successResponse(res, { date: doc.date, teamSize: doc.teamSize || rows.length, summary, rows }, 'Attendance retrieved');
 });
 
+crmTeamRouter.get('/leave-requests', async (req, res) => {
+  await ensureTeamSeeded();
+  const q = readQuery(req, 'q', 'status', 'department');
+  const filter: Record<string, any> = { isDeleted: { $ne: true } };
+  if (q.status) filter.status = q.status;
+  if (q.department) filter.department = q.department;
+  const leaves = await CrmLeaveRequestModel.find(filter).sort({ appliedOn: -1 }).lean();
+  const items = leaves.filter(
+    (l: any) => textMatch(q, l.staffName, l.category, l.reason, l.department),
+  );
+  successResponse(res, { items, total: items.length }, 'Leave requests retrieved');
+});
+
+crmTeamRouter.post('/leave-requests', async (req, res) => {
+  try {
+    await ensureTeamSeeded();
+    const body = req.body || {};
+    const startDate = String(body.startDate || '').trim();
+    const endDate = String(body.endDate || startDate).trim();
+    const category = String(body.category || '').trim();
+    const reason = String(body.reason || '').trim();
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
+      return res.status(400).json({ success: false, message: 'Start date is required (YYYY-MM-DD).' });
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(endDate) || endDate < startDate) {
+      return res.status(400).json({ success: false, message: 'End date must be on or after the start date.' });
+    }
+    if (!category) return res.status(400).json({ success: false, message: 'Leave category is required.' });
+    if (reason.length < 5) return res.status(400).json({ success: false, message: 'Reason must be at least 5 characters.' });
+
+    const days = Math.max(1, Math.round((Date.parse(endDate) - Date.parse(startDate)) / 86400000) + 1);
+    const fmtDay = (iso: string) =>
+      new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const fmtShort = (iso: string) =>
+      new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' });
+    const period = startDate === endDate ? fmtDay(startDate) : `${fmtShort(startDate)} – ${fmtDay(endDate)}`;
+
+    const actor: any = (req as any).crmActor || {};
+    const year = new Date().getFullYear();
+    const count = await CrmLeaveRequestModel.countDocuments({ id: new RegExp(`^LV-${year}-`) });
+    const id = `LV-${year}-${String(count + 35).padStart(4, '0')}`;
+
+    const created = await CrmLeaveRequestModel.findOneAndUpdate(
+      { id },
+      {
+        id,
+        userId: actor.id || undefined,
+        staffId: actor.id || 'ST-1000',
+        staffName: actor.name || 'CRM User',
+        department: String(body.department || 'General'),
+        reportingManager: String(body.reportingManager || 'Vijay Sharma'),
+        period,
+        startDate,
+        endDate,
+        days,
+        balanceBefore: Number(body.balanceBefore ?? 14),
+        balanceAfter: Number(body.balanceBefore ?? 14) - days,
+        category,
+        reason,
+        status: 'Pending Approval',
+        appliedOn: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+        isDeleted: false,
+      },
+      { upsert: true, new: true },
+    ).lean();
+
+    return successResponse(res, created, 'Leave request submitted for approval');
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err?.message || 'Failed to submit leave request' });
+  }
+});
+
 crmTeamRouter.get('/leave-requests/:id', async (req, res) => {
   await ensureTeamSeeded();
   const leave: any = await CrmLeaveRequestModel.findOne({ id: req.params.id }).lean();

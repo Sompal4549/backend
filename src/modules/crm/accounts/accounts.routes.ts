@@ -7,12 +7,14 @@ import { InvoiceModel } from '../../../models/invoice.model';
 import { CreditNoteModel } from '../../../models/credit-note.model';
 import { DebitNoteModel } from '../../../models/debit-note.model';
 import {
+  findStoredRecord,
   getStoredAccountsLedger,
   persistWorkflowInvoice,
   recordCustomerReceipt,
   recordExpense,
   recordVendorPayment,
 } from './accounts-ledger.service';
+import { readIdempotencyKey, runIdempotent } from '../idempotency.util';
 
 export const crmAccountsRouter = Router();
 
@@ -465,8 +467,15 @@ crmAccountsRouter.post('/invoices', async (req, res) => {
     const body = req.body || {};
     const intent = String(body.intent || 'issue').toLowerCase();
     const payload = body.payload && typeof body.payload === 'object' ? body.payload : body;
-    const id = await persistWorkflowInvoice(intent, payload);
-    return successResponse(res, { id }, 'Invoice saved', 201);
+    const idempotencyKey = readIdempotencyKey(req);
+    const outcome = await runIdempotent('invoice', idempotencyKey, payload, async () => {
+      const id = await persistWorkflowInvoice(intent, payload);
+      return { id };
+    });
+    if (!outcome.ok) {
+      return res.status(outcome.status).json({ success: false, message: outcome.message });
+    }
+    return successResponse(res, outcome.data, outcome.replay ? 'Invoice already recorded (idempotent replay)' : 'Invoice saved', outcome.replay ? 200 : 201);
   } catch (err: any) {
     return res.status(400).json({ success: false, message: err?.message || 'Failed to save invoice' });
   }
@@ -477,8 +486,15 @@ crmAccountsRouter.post('/receipts', async (req, res) => {
     const body = req.body || {};
     const intent = String(body.intent || 'submit').toLowerCase();
     const payload = body.payload && typeof body.payload === 'object' ? body.payload : body;
-    const saved = await recordCustomerReceipt(intent, payload);
-    return successResponse(res, saved, 'Customer receipt recorded', 201);
+    const idempotencyKey = readIdempotencyKey(req);
+    const outcome = await runIdempotent('receipt', idempotencyKey, payload, async () => {
+      const saved = await recordCustomerReceipt(intent, payload);
+      return saved;
+    });
+    if (!outcome.ok) {
+      return res.status(outcome.status).json({ success: false, message: outcome.message });
+    }
+    return successResponse(res, outcome.data, outcome.replay ? 'Customer receipt already recorded (idempotent replay)' : 'Customer receipt recorded', outcome.replay ? 200 : 201);
   } catch (err: any) {
     return res.status(400).json({ success: false, message: err?.message || 'Failed to record receipt' });
   }
@@ -489,8 +505,15 @@ crmAccountsRouter.post('/vendor-payments', async (req, res) => {
     const body = req.body || {};
     const intent = String(body.intent || 'submit').toLowerCase();
     const payload = body.payload && typeof body.payload === 'object' ? body.payload : body;
-    const saved = await recordVendorPayment(intent, payload);
-    return successResponse(res, saved, 'Vendor payment recorded', 201);
+    const idempotencyKey = readIdempotencyKey(req);
+    const outcome = await runIdempotent('vendorPayment', idempotencyKey, payload, async () => {
+      const saved = await recordVendorPayment(intent, payload);
+      return saved;
+    });
+    if (!outcome.ok) {
+      return res.status(outcome.status).json({ success: false, message: outcome.message });
+    }
+    return successResponse(res, outcome.data, outcome.replay ? 'Vendor payment already recorded (idempotent replay)' : 'Vendor payment recorded', outcome.replay ? 200 : 201);
   } catch (err: any) {
     return res.status(400).json({ success: false, message: err?.message || 'Failed to record vendor payment' });
   }
@@ -501,8 +524,15 @@ crmAccountsRouter.post('/expenses', async (req, res) => {
     const body = req.body || {};
     const intent = String(body.intent || 'submit').toLowerCase();
     const payload = body.payload && typeof body.payload === 'object' ? body.payload : body;
-    const saved = await recordExpense(intent, payload);
-    return successResponse(res, saved, 'Expense recorded', 201);
+    const idempotencyKey = readIdempotencyKey(req);
+    const outcome = await runIdempotent('expense', idempotencyKey, payload, async () => {
+      const saved = await recordExpense(intent, payload);
+      return saved;
+    });
+    if (!outcome.ok) {
+      return res.status(outcome.status).json({ success: false, message: outcome.message });
+    }
+    return successResponse(res, outcome.data, outcome.replay ? 'Expense already recorded (idempotent replay)' : 'Expense recorded', outcome.replay ? 200 : 201);
   } catch (err: any) {
     return res.status(400).json({ success: false, message: err?.message || 'Failed to record expense' });
   }
@@ -565,6 +595,24 @@ crmAccountsRouter.get('/expenses/new', (_req, res) => {
     receipt: [],
   };
   successResponse(res, expense, 'Expense draft created');
+});
+
+crmAccountsRouter.get('/receipts/:id', async (req, res) => {
+  const record = await findStoredRecord('accounts.receipts', req.params.id);
+  if (!record) return res.status(404).json({ success: false, message: `Receipt ${req.params.id} not found` });
+  return successResponse(res, record, 'Receipt retrieved');
+});
+
+crmAccountsRouter.get('/expenses/:id', async (req, res) => {
+  const record = await findStoredRecord('accounts.expenses', req.params.id);
+  if (!record) return res.status(404).json({ success: false, message: `Expense ${req.params.id} not found` });
+  return successResponse(res, record, 'Expense retrieved');
+});
+
+crmAccountsRouter.get('/vendor-payments/:id', async (req, res) => {
+  const record = await findStoredRecord('accounts.vendorPayments', req.params.id);
+  if (!record) return res.status(404).json({ success: false, message: `Vendor payment ${req.params.id} not found` });
+  return successResponse(res, record, 'Vendor payment retrieved');
 });
 
 function formatAt(date: Date | string): string {

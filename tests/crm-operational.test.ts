@@ -79,6 +79,55 @@ describe('CRM Team Endpoints', () => {
     expect(res.body.success).toBe(true);
     expect(res.body.data.id).toBe('LR-1003');
   });
+
+  it('GET /api/v1/crm/team/leave-requests returns a list', async () => {
+    const res = await request(app).get('/api/v1/crm/team/leave-requests').set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(Array.isArray(res.body.data.items)).toBe(true);
+    expect(res.body.data.items.length).toBeGreaterThan(0);
+    expect(typeof res.body.data.total).toBe('number');
+  });
+
+  it('POST /api/v1/crm/team/leave-requests validates required fields', async () => {
+    const res = await request(app)
+      .post('/api/v1/crm/team/leave-requests')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ category: 'Casual Leave', reason: 'ok', startDate: 'bad-date' });
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+  });
+
+  it('POST /api/v1/crm/team/leave-requests rejects end date before start date', async () => {
+    const res = await request(app)
+      .post('/api/v1/crm/team/leave-requests')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ startDate: '2026-12-10', endDate: '2026-12-01', category: 'Casual Leave', reason: 'Family work' });
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+  });
+
+  it('POST /api/v1/crm/team/leave-requests creates a pending request', async () => {
+    const res = await request(app)
+      .post('/api/v1/crm/team/leave-requests')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        startDate: '2026-12-14',
+        endDate: '2026-12-15',
+        category: 'Casual Leave',
+        reason: 'Family function at home town',
+        department: 'Projects',
+      });
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.id).toMatch(/^LV-\d{4}-\d{4}$/);
+    expect(res.body.data.status).toBe('Pending Approval');
+    expect(res.body.data.days).toBe(2);
+    expect(res.body.data.period).toBe('14 Dec – 15 Dec 2026');
+
+    const list = await request(app).get('/api/v1/crm/team/leave-requests').set('Authorization', `Bearer ${adminToken}`);
+    expect(list.body.data.items.some((l: any) => l.id === res.body.data.id)).toBe(true);
+  });
 });
 
 describe('CRM Reports Endpoints', () => {

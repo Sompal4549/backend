@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { allocateDebitNoteSequence, DebitNoteModel } from '../../../models/debit-note.model';
 import { successResponse, errorResponse } from '../../../utils/api-response';
 import { validateBillingPartyTaxIds } from '../../../utils/gst-validator';
+import { validateNoteCumulativeCap } from '../notes-validation';
 
 export const crmDebitNotesRouter = Router();
 
@@ -306,6 +307,17 @@ crmDebitNotesRouter.post('/', async (req: Request, res: Response) => {
       return errorResponse(res, taxIdError, 400);
     }
 
+    const againstInvoiceNo = String(payload.againstInvoiceNo || '').trim();
+    try {
+      await validateNoteCumulativeCap({
+        model: DebitNoteModel,
+        againstInvoiceNo,
+        newAmount: Number(payload.grandTotal || 0),
+      });
+    } catch (validationErr: any) {
+      return errorResponse(res, validationErr?.message || 'Debit Note validation failed.', 400);
+    }
+
     const created = await DebitNoteModel.create(payload);
     return successResponse(res, created, 'Debit Note created successfully', 201);
   } catch (err: any) {
@@ -332,6 +344,23 @@ crmDebitNotesRouter.put('/:id', async (req: Request, res: Response) => {
     const filter = mongoose.isValidObjectId(rawId)
       ? { _id: rawId, isDeleted: { $ne: true } }
       : { isDeleted: { $ne: true }, $or: [{ code: rawId }, { debitNoteNo: rawId }] };
+
+    const existing = await DebitNoteModel.findOne(filter).lean() as any;
+    if (!existing) {
+      return errorResponse(res, 'Debit Note not found', 404);
+    }
+
+    const againstInvoiceNo = String(payload.againstInvoiceNo || '').trim();
+    try {
+      await validateNoteCumulativeCap({
+        model: DebitNoteModel,
+        againstInvoiceNo,
+        newAmount: Number(payload.grandTotal || 0),
+        excludeId: existing._id,
+      });
+    } catch (validationErr: any) {
+      return errorResponse(res, validationErr?.message || 'Debit Note validation failed.', 400);
+    }
 
     const updated = await DebitNoteModel.findOneAndUpdate(filter, payload, {
       new: true,

@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { CreditNoteModel } from '../../../models/credit-note.model';
 import { successResponse, errorResponse } from '../../../utils/api-response';
 import { validateBillingPartyTaxIds } from '../../../utils/gst-validator';
+import { validateNoteCumulativeCap } from '../notes-validation';
 
 export const crmCreditNotesRouter = Router();
 
@@ -310,6 +311,18 @@ crmCreditNotesRouter.post('/', async (req: Request, res: Response) => {
     if (taxIdError) {
       return errorResponse(res, taxIdError, 400);
     }
+
+    const againstInvoiceNo = String(payload.againstInvoiceNo || '').trim();
+    try {
+      await validateNoteCumulativeCap({
+        model: CreditNoteModel,
+        againstInvoiceNo,
+        newAmount: Number(payload.grandTotal || 0),
+      });
+    } catch (validationErr: any) {
+      return errorResponse(res, validationErr?.message || 'Credit Note validation failed.', 400);
+    }
+
     if (mongoose.connection.readyState !== 1) {
       return successResponse(res, { _id: `local-cn-${Date.now()}`, ...payload }, 'Credit Note saved', 201);
     }
@@ -341,6 +354,23 @@ crmCreditNotesRouter.put('/:id', async (req: Request, res: Response) => {
     const filter = mongoose.isValidObjectId(rawId)
       ? { _id: rawId, isDeleted: { $ne: true } }
       : { isDeleted: { $ne: true }, $or: [{ code: rawId }, { creditNoteNo: rawId }] };
+
+    const existing = await CreditNoteModel.findOne(filter).lean() as any;
+    if (!existing) {
+      return errorResponse(res, 'Credit Note not found', 404);
+    }
+
+    const againstInvoiceNo = String(payload.againstInvoiceNo || '').trim();
+    try {
+      await validateNoteCumulativeCap({
+        model: CreditNoteModel,
+        againstInvoiceNo,
+        newAmount: Number(payload.grandTotal || 0),
+        excludeId: existing._id,
+      });
+    } catch (validationErr: any) {
+      return errorResponse(res, validationErr?.message || 'Credit Note validation failed.', 400);
+    }
 
     const updated = await CreditNoteModel.findOneAndUpdate(filter, payload, {
       new: true,
