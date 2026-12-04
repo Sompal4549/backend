@@ -5,4 +5,7 @@ import { adminMiddleware } from '../middlewares/admin.middleware';
 
 export const activityLogRouter = Router();
 
-activityLogRouter.get('/', authMiddleware, adminMiddleware, listActivityLogs);
+activityLogRouter.get('/', authMiddleware, adminMiddleware, (req, res, next) => {
+  (req as typeof req & { activityLogSource?: 'admin' }).activityLogSource = 'admin';
+  listActivityLogs(req, res, next);
+});

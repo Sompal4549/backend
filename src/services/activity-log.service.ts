@@ -59,6 +59,7 @@ export const recordActivity = async (entry: ActivityEntry): Promise<void> => {
       userRole: ctx?.userRole || 'guest',
       ...(ctx?.adminPage ? { adminPage: ctx.adminPage } : {}),
       ...(ctx?.adminModule ? { adminModule: ctx.adminModule } : {}),
+      appSource: ctx?.appSource ?? (ctx?.userId ? 'admin' : 'public'),
       createdAt: new Date(),
       updatedAt: new Date(),
     });

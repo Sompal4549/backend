@@ -6,6 +6,7 @@ export interface ActivityContext {
   userRole?: string;
   adminPage?: string;
   adminModule?: string;
+  appSource?: 'admin' | 'crm' | 'public';
 }
 
 export const activityContextStore = new AsyncLocalStorage<ActivityContext>();

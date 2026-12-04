@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { successResponse } from '../../../utils/api-response';
 import { reportPagesMock } from './report-pages.data';
+import { listActivityLogs } from '../../../controllers/activity-log.controller';
 
 export const crmReportsRouter = Router();
 
@@ -47,6 +48,15 @@ crmReportsRouter.get('/catalog', (_req, res) => {
     { key: 'inventory-aging', title: 'Inventory Aging Report', category: 'Supply Chain' },
   ];
   successResponse(res, catalog, 'Reports catalog retrieved');
+});
+
+crmReportsRouter.get('/activity', (req, res, next) => {
+  const roleTier = (req as typeof req & { crmActor?: { roleTier?: string } }).crmActor?.roleTier;
+  if (roleTier !== 'superadmin' && roleTier !== 'manager') {
+    return res.status(403).json({ success: false, message: 'Manager access is required to view the activity log.' });
+  }
+  (req as typeof req & { activityLogSource?: 'crm' }).activityLogSource = 'crm';
+  return listActivityLogs(req, res, next);
 });
 
 crmReportsRouter.get('/:key', (req, res) => {

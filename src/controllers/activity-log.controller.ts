@@ -27,6 +27,12 @@ export const listActivityLogs = asyncHandler(async (req: Request, res: Response)
   const { action, entity, entityId, leadId, user, search, q, role, module, status, from, to } = req.query;
 
   const filter: Record<string, unknown> = {};
+  const sourceScope = (req as Request & { activityLogSource?: 'admin' | 'crm' }).activityLogSource;
+  if (sourceScope === 'crm') {
+    filter.appSource = 'crm';
+  } else if (sourceScope === 'admin') {
+    filter.$or = [{ appSource: 'admin' }, { appSource: { $exists: false } }];
+  }
 
   const actionStr = str(action);
   if (actionStr) {
@@ -45,7 +51,9 @@ export const listActivityLogs = asyncHandler(async (req: Request, res: Response)
   const moduleStr = str(module) || str(entity);
   if (moduleStr) {
     const modRegex = new RegExp(`^${escapeRegex(moduleStr)}$`, 'i');
-    filter.$or = [{ entity: modRegex }, { adminModule: modRegex }];
+    const moduleFilter = { $or: [{ entity: modRegex }, { adminModule: modRegex }] };
+    if (filter.$or) filter.$and = [filter.$or, moduleFilter.$or];
+    else filter.$or = moduleFilter.$or;
   }
 
   if (entityId) filter.entityId = String(entityId);
@@ -78,7 +86,7 @@ export const listActivityLogs = asyncHandler(async (req: Request, res: Response)
       { ip: re },
     ];
     if (filter.$or) {
-      filter.$and = [{ $or: filter.$or }, { $or: searchConditions }];
+      filter.$and = [...((filter.$and as unknown[]) ?? []), { $or: filter.$or }, { $or: searchConditions }];
       delete filter.$or;
     } else {
       filter.$or = searchConditions;

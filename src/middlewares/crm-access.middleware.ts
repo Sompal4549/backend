@@ -2,6 +2,7 @@ import { Response, NextFunction } from 'express';
 import { AuthRequest } from './auth.middleware';
 import { errorResponse } from '../utils/api-response';
 import { CRM_ROLE_VALUES, ROLE } from '../constants/roles.constants';
+import { getActivityContext, runWithActivityContext } from '../utils/activity-context';
 
 export interface CrmActorContext {
   id: string;
@@ -71,5 +72,5 @@ export const crmAccessMiddleware = (req: AuthRequest, res: Response, next: NextF
     roleTier: resolveRoleTier(effectiveCrmRole),
   } satisfies CrmActorContext;
 
-  next();
+  runWithActivityContext({ ...(getActivityContext() ?? {}), appSource: 'crm' }, next);
 };
