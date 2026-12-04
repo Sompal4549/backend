@@ -3,8 +3,10 @@ import { UserModel } from '../../../models/user.model';
 import { ProductModel } from '../../../models/product.model';
 import { CategoryModel } from '../../../models/category.model';
 import { CrmRecord } from '../../../models/crm-record.model';
-import { getApprovedPricingConfig } from '../quotations/quotation-controls.service';
+import { getApprovedPricingConfig, getChannelProviderConfig } from '../quotations/quotation-controls.service';
 import { successResponse } from '../../../utils/api-response';
+import { config } from '../../../config/app.config';
+import { verifyEmailTransport } from '../../../services/email.service';
 
 export const crmSettingsRouter = Router();
 
@@ -186,21 +188,45 @@ crmSettingsRouter.post('/integrations/test', async (req, res) => {
       return res.status(404).json({ success: false, message: `Unknown integration "${channel}".` });
     }
 
-    const testedAt = new Date().toISOString();
-    const latencyMs = Math.floor(Math.random() * 350) + 40;
-    const configured = ['email', 'whatsapp'].some((k) => lower.includes(k));
+    const startedAt = Date.now();
+    const channelConfig = await getChannelProviderConfig();
+    let ok = false;
+    let message = `${channel} is not configured yet.`;
+
+    if (lower.includes('email') || lower.includes('smtp')) {
+      try {
+        await verifyEmailTransport();
+        ok = channelConfig.email.adapterConfigured && channelConfig.email.spfVerified && channelConfig.email.dkimVerified;
+        message = ok ? 'SMTP connection verified.' : 'SMTP connected, but email adapter, SPF, or DKIM configuration is incomplete.';
+      } catch (error) {
+        message = error instanceof Error ? error.message : 'SMTP connection test failed.';
+      }
+    } else if (lower.includes('whatsapp')) {
+      ok =
+        config.whatsappProvider === 'opus' &&
+        Boolean(config.whatsappApiKey) &&
+        channelConfig.whatsapp.adapterConfigured &&
+        channelConfig.whatsapp.businessPolicyCompliant;
+      message = ok
+        ? 'WhatsApp provider credentials and policy settings are configured.'
+        : 'Configure the WhatsApp provider key, adapter, and business policy before testing.';
+    } else if (lower.includes('voice')) {
+      ok =
+        channelConfig.voice.adapterConfigured &&
+        channelConfig.voice.supportedNumberConfigured &&
+        channelConfig.voice.providerSupported;
+      message = ok ? 'Voice provider settings are configured.' : 'Configure a supported voice provider and business number before testing.';
+    }
 
     return successResponse(
       res,
       {
         channel,
-        status: configured ? 'Connected' : 'Pending configuration',
-        ok: configured,
-        latencyMs,
-        testedAt,
-        message: configured
-          ? `${channel} connection test passed.`
-          : `${channel} is not configured yet — add credentials before testing.`,
+        status: ok ? 'Connected' : 'Pending configuration',
+        ok,
+        latencyMs: Date.now() - startedAt,
+        testedAt: new Date().toISOString(),
+        message,
       },
       'Connection test completed',
     );

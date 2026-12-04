@@ -43,6 +43,17 @@ const createTransporter = () => {
   });
 };
 
+/** Verifies the configured SMTP transport without sending a message. */
+export const verifyEmailTransport = async (): Promise<void> => {
+  if (config.emailProvider !== 'smtp') {
+    throw new Error('Email is using console mode; configure SMTP before testing the connection.');
+  }
+  if (!config.smtpHost || !config.smtpUser || !config.smtpPass) {
+    throw new Error('SMTP configuration is incomplete.');
+  }
+  await createTransporter().verify();
+};
+
 export const sendEmail = async (
   to: string,
   subject: string,

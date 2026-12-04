@@ -2,6 +2,8 @@ import { Request, Response } from 'express';
 import { successResponse } from '../utils/api-response';
 import { asyncHandler } from '../utils/async-handler';
 import { ActivityLogModel } from '../models/activity-log.model';
+import { UserModel } from '../models/user.model';
+import { CRM_ROLE_VALUES, ROLE } from '../constants/roles.constants';
 
 const str = (val: unknown) => (typeof val === 'string' ? val.trim() : '');
 const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -21,18 +23,27 @@ const formatActionName = (action: string) => {
   return action.charAt(0).toUpperCase() + action.slice(1);
 };
 
+const CRM_ACTIVITY_MODULES = [
+  'Lead', 'Opportunity', 'Activity', 'Client', 'CrmRecord', 'Quotation', 'SalesOrder', 'Project',
+  'CrmProject', 'CrmSiteVisit', 'Estimate', 'TaxInvoice', 'CrmProformaInvoice', 'CreditNote',
+  'DebitNote', 'DeliveryChallan', 'JobOrder', 'ProductionOrder', 'CrmProductionJob', 'CrmDispatch',
+  'CrmPurchaseDoc', 'CrmInventoryItem', 'CrmStockMovement', 'CrmServiceTicket', 'CrmAttendance',
+  'CrmLeaveRequest', 'CrmOfficeRequest', 'Product', 'Category', 'User',
+];
+
 export const listActivityLogs = asyncHandler(async (req: Request, res: Response) => {
   const page = Math.max(1, parseInt(String(req.query.page), 10) || 1);
   const limit = Math.min(5000, Math.max(1, parseInt(String(req.query.limit), 10) || 20));
   const { action, entity, entityId, leadId, user, search, q, role, module, status, from, to } = req.query;
 
-  const filter: Record<string, unknown> = {};
   const sourceScope = (req as Request & { activityLogSource?: 'admin' | 'crm' }).activityLogSource;
+  const sourceFilter: Record<string, unknown> = {};
   if (sourceScope === 'crm') {
-    filter.appSource = 'crm';
+    sourceFilter.appSource = 'crm';
   } else if (sourceScope === 'admin') {
-    filter.$or = [{ appSource: 'admin' }, { appSource: { $exists: false } }];
+    sourceFilter.$or = [{ appSource: 'admin' }, { appSource: { $exists: false } }];
   }
+  const filter: Record<string, unknown> = { ...sourceFilter };
 
   const actionStr = str(action);
   if (actionStr) {
@@ -122,8 +133,8 @@ export const listActivityLogs = asyncHandler(async (req: Request, res: Response)
         .skip((page - 1) * limit)
         .limit(limit)
         .lean(),
-      ActivityLogModel.distinct('userName'),
-      ActivityLogModel.distinct('entity'),
+      ActivityLogModel.distinct('userName', sourceFilter),
+      ActivityLogModel.distinct('entity', sourceFilter),
       ActivityLogModel.countDocuments({ createdAt: { $gte: today } }),
       ActivityLogModel.countDocuments({ action: { $in: ['create', 'Created'] } }),
       ActivityLogModel.countDocuments({ action: { $in: ['update', 'Updated'] } }),
@@ -212,7 +223,22 @@ export const listActivityLogs = asyncHandler(async (req: Request, res: Response)
   };
 
   const sortedUsers = (users as string[]).filter(Boolean).sort((a, b) => a.localeCompare(b));
-  const sortedModules = (entities as string[]).filter(Boolean).sort((a, b) => a.localeCompare(b));
+  let availableUsers = sortedUsers;
+  if (sourceScope === 'crm') {
+    const crmUsers = await UserModel.find({
+      $or: [
+        { role: { $in: [ROLE.ADMIN, ROLE.SUPERADMIN] } },
+        { crmAccess: true },
+        { crmAccess: { $exists: false }, permissions: 'crm' },
+        { crmAccess: { $exists: false }, crmRole: { $in: CRM_ROLE_VALUES } },
+      ],
+    }).select('name').lean<Array<{ name?: string }>>();
+    availableUsers = [...new Set([...sortedUsers, ...crmUsers.map((user) => user.name).filter((name): name is string => Boolean(name?.trim()))])]
+      .sort((a, b) => a.localeCompare(b));
+  }
+  const loggedModules = (entities as string[]).filter(Boolean);
+  const sortedModules = [...new Set(sourceScope === 'crm' ? [...loggedModules, ...CRM_ACTIVITY_MODULES] : loggedModules)]
+    .sort((a, b) => a.localeCompare(b));
 
   successResponse(res, {
     items: mappedItems,
@@ -223,7 +249,7 @@ export const listActivityLogs = asyncHandler(async (req: Request, res: Response)
     pages: Math.max(1, Math.ceil(total / limit)),
     stats,
     filters: {
-      users: sortedUsers,
+      users: availableUsers,
       modules: sortedModules,
       actions: ['Created', 'Updated', 'Deleted', 'Login', 'Logout'],
     },

@@ -45,6 +45,8 @@ import { crmTopbarRouter } from './topbar/topbar.routes';
 import { crmRecordsRouter } from './records/records.routes';
 import { crmWorkflowsRouter } from './workflows/workflows.routes';
 import { crmAiAutomationRouter } from './ai-automation/ai-automation.routes';
+import { dropdownsRouter } from '../../routes/dropdowns.routes';
+import { ensureDropdownDefaults } from '../../controllers/dropdowns.controller';
 
 export const crmRouter = Router();
 
@@ -233,6 +235,7 @@ crmRouter.use('/tasks', crmTasksRouter);
 
 // ─── 7. Configuration & Platform Utilities ────────────────────────────────────
 crmRouter.use('/settings', crmSettingsRouter);
+crmRouter.use('/dropdowns', dropdownsRouter);
 crmRouter.use('/topbar', crmTopbarRouter);
 crmRouter.use(crmTopbarRouter);
 crmRouter.use('/records', crmRecordsRouter);
@@ -1036,6 +1039,7 @@ crmRouter.get('/search', async (req, res) => {
 // ─── MASTER LOOKUPS ENDPOINT ──────────────────────────────────────────────────
 crmRouter.get('/lookups', async (_req, res) => {
   try {
+    const { DropdownOptionModel } = await import('../../models/dropdown-option.model');
     const { UserModel } = await import('../../models/user.model');
     const { LeadModel } = await import('../../models/lead.model');
 
@@ -1136,7 +1140,31 @@ crmRouter.get('/lookups', async (_req, res) => {
       ],
     };
 
-    return successResponse(res, masterLookups, 'Master lookups retrieved');
+    const configurableKeys = [
+      'interests', 'leadSources', 'contactTypes', 'clientTypes', 'cities', 'countries', 'salesTeams',
+      'businessTypes', 'clientBusinessTypes', 'leadStages', 'opportunityStages', 'followUpTypes',
+      'nextActions', 'paymentTerms', 'clientStatuses', 'timezones', 'reminders', 'directions', 'activityOutcomes',
+      'payment-modes', 'expense-types', 'expense-categories', 'bank-accounts', 'crm-units',
+      'credit-note-copy-types', 'debit-note-copy-types', 'invoice-copy-types', 'credit-note-reasons', 'debit-note-reasons',
+      'project-types', 'project-stages', 'production-workshops', 'production-operations', 'task-priorities', 'task-statuses', 'warehouses',
+      'purchase-departments', 'stock-issue-reasons', 'stock-adjustment-reasons', 'departments', 'leave-categories',
+      'service-types', 'service-categories',
+    ];
+    await ensureDropdownDefaults(configurableKeys);
+    const configurableOptions = await DropdownOptionModel.find({ list: { $in: configurableKeys }, isActive: true })
+      .sort({ order: 1, createdAt: 1 })
+      .select('list label value -_id')
+      .lean();
+    const dropdownOptions: Record<string, string[]> = {};
+    for (const key of configurableKeys) {
+      const options = configurableOptions.filter((option) => option.list === key);
+      dropdownOptions[key] = options.map((option) => option.label);
+      if (options.length > 0) {
+        (masterLookups as Record<string, unknown>)[key] = options.map((option) => option.label);
+      }
+    }
+
+    return successResponse(res, { ...masterLookups, dropdownOptions }, 'Master lookups retrieved');
   } catch {
     return successResponse(res, {}, 'Master lookups');
   }

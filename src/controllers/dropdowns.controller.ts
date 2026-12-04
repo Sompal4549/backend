@@ -7,7 +7,7 @@ import { AuthRequest } from '../middlewares/auth.middleware';
 import { isObjectIdString } from '../utils/object-id';
 
 /*
- * Admin-managed website dropdowns (ensis-admin lib/dropdownsApi.ts).
+ * Admin-managed website and CRM dropdowns (ensis-admin lib/dropdownsApi.ts).
  * Every list the admin can manage is defined here with its built-in options. The first
  * time a list is read, its built-in options are copied into the database; from then on
  * the database is the source of truth.
@@ -54,6 +54,71 @@ export const DROPDOWN_LISTS: Record<string, DropdownListDefinition> = {
     usedIn: ['Stall setup'],
     defaults: ['One Side Open', 'Two Sides Open', 'Three Sides Open', 'Four Sides Open'],
   },
+  // CRM master data used by lead, opportunity, client and quotation forms.
+  interests: {
+    name: 'Lead Interests', group: 'CRM', usedIn: ['Leads'],
+    defaults: ['Panchkarma Clinic Setup', 'Clinic Setup', 'Spa Setup', 'Equipment', 'Turnkey Project', 'Consultancy'],
+  },
+  leadSources: {
+    name: 'Lead Sources', group: 'CRM', usedIn: ['Leads'],
+    defaults: ['Referral', 'Website', 'Social Media', 'LinkedIn', 'Meta Ads', 'Google Ads', 'WhatsApp', 'Excel Import', 'Existing Database'],
+  },
+  contactTypes: {
+    name: 'Contact Types', group: 'CRM', usedIn: ['Leads'],
+    defaults: ['Ayurveda Clinic', 'Hospital', 'Resort', 'Spa', 'Wellness Centre', 'Retreat', 'Individual'],
+  },
+  clientTypes: {
+    name: 'Client Types', group: 'CRM', usedIn: ['Clients'],
+    defaults: ['Ayurveda Clinic', 'Clinic', 'Resort', 'Spa', 'Wellness Centre', 'Retreat', 'Hospital'],
+  },
+  cities: {
+    name: 'Cities', group: 'CRM', usedIn: ['Leads'],
+    defaults: ['Jaipur', 'Goa', 'Pune', 'Kochi', 'Delhi', 'Ahmedabad', 'Mumbai', 'Bengaluru'],
+  },
+  countries: { name: 'Countries', group: 'CRM', usedIn: ['Leads', 'Clients'], defaults: ['India', 'Nepal', 'Sri Lanka', 'UAE'] },
+  salesTeams: { name: 'Sales Teams', group: 'CRM', usedIn: ['Leads', 'Opportunities'], defaults: ['Turnkey Sales', 'Equipment Sales', 'Consultancy'] },
+  businessTypes: { name: 'Business Types', group: 'CRM', usedIn: ['Opportunities'], defaults: ['Equipment Sales', 'Turnkey', 'Consultancy'] },
+  clientBusinessTypes: { name: 'Client Business Types', group: 'CRM', usedIn: ['Clients', 'Quotations'], defaults: ['Equipment', 'Turnkey', 'Consultancy'] },
+  leadStages: { name: 'Lead Stages', group: 'CRM', usedIn: ['Leads'], defaults: ['New', 'Contacted', 'Qualified', 'Quotation Sent', 'Negotiation'] },
+  opportunityStages: { name: 'Opportunity Stages', group: 'CRM', usedIn: ['Opportunities'], defaults: ['Requirement Assessment', 'Proposal Preparation', 'Quotation Sent', 'Negotiation'] },
+  followUpTypes: { name: 'Follow-up Types', group: 'CRM', usedIn: ['Leads', 'Activities'], defaults: ['Call', 'WhatsApp', 'Email', 'Meeting', 'Site Visit'] },
+  nextActions: { name: 'Next Actions', group: 'CRM', usedIn: ['Opportunities'], defaults: ['Call', 'WhatsApp', 'Email', 'Meeting', 'Prepare BOQ', 'Send Quotation'] },
+  paymentTerms: {
+    name: 'Payment Terms', group: 'CRM', usedIn: ['Clients', 'Quotations'],
+    defaults: ['50% advance, balance before dispatch', '100% advance', '30% advance, 70% on delivery', 'Net 30 days'],
+  },
+  clientStatuses: { name: 'Client Statuses', group: 'CRM', usedIn: ['Clients'], defaults: ['Active', 'Inactive', 'On hold'] },
+  timezones: { name: 'Timezones', group: 'CRM', usedIn: ['Activities', 'Opportunities'], defaults: ['IST'] },
+  reminders: { name: 'Reminders', group: 'CRM', usedIn: ['Activities'], defaults: ['30 minutes before', '1 hour before', '1 day before', 'No reminder'] },
+  directions: { name: 'Activity Directions', group: 'CRM', usedIn: ['Activities'], defaults: ['Outbound', 'Inbound'] },
+  activityOutcomes: {
+    name: 'Activity Outcomes', group: 'CRM', usedIn: ['Activities'],
+    defaults: ['Connected – discussed requirements', 'Connected – requested quotation', 'No answer', 'Call back later', 'Not interested'],
+  },
+  'payment-modes': { name: 'Payment Modes', group: 'CRM', usedIn: ['Accounts', 'Billing'], defaults: ['NEFT', 'RTGS', 'IMPS', 'UPI', 'Cheque', 'Cash', 'Bank Transfer', 'Card'] },
+  'expense-types': { name: 'Expense Types', group: 'CRM', usedIn: ['Accounts'], defaults: ['Employee Reimbursement', 'Company Paid', 'Petty Cash'] },
+  'expense-categories': { name: 'Expense Categories', group: 'CRM', usedIn: ['Accounts'], defaults: ['Travel & Site Visit', 'Food & Stay', 'Fuel', 'Office Supplies', 'Courier', 'Repairs'] },
+  'bank-accounts': { name: 'Bank Accounts', group: 'CRM', usedIn: ['Accounts'], defaults: ['HDFC', 'ICICI', 'Cash'] },
+  'crm-units': { name: 'Units', group: 'CRM', usedIn: ['Billing', 'Production', 'Purchase'], defaults: ['Nos', 'Pcs', 'Sqm', 'Sqft', 'Set', 'Box', 'Kg', 'Ltr', 'Mtr', 'L.S.'] },
+  'credit-note-copy-types': { name: 'Credit Note Copy Types', group: 'CRM', usedIn: ['Credit Notes'], defaults: ['ORIGINAL COPY'] },
+  'debit-note-copy-types': { name: 'Debit Note Copy Types', group: 'CRM', usedIn: ['Debit Notes'], defaults: ['ORIGINAL COPY'] },
+  'invoice-copy-types': { name: 'Invoice Copy Types', group: 'CRM', usedIn: ['Invoices'], defaults: ['ORIGINAL INVOICE'] },
+  'credit-note-reasons': { name: 'Credit Note Reasons', group: 'CRM', usedIn: ['Credit Notes'], defaults: [] },
+  'debit-note-reasons': { name: 'Debit Note Reasons', group: 'CRM', usedIn: ['Debit Notes'], defaults: [] },
+  'project-types': { name: 'Project Types', group: 'CRM', usedIn: ['Projects'], defaults: ['Turnkey', 'Equipment', 'Consultancy', 'Interior'] },
+  'project-stages': { name: 'Project Stages', group: 'CRM', usedIn: ['Projects'], defaults: [] },
+  'production-workshops': { name: 'Production Workshops', group: 'CRM', usedIn: ['Production'], defaults: ['Ghaziabad', 'Noida', 'Jaipur'] },
+  'production-operations': { name: 'Production Operations', group: 'CRM', usedIn: ['Production'], defaults: ['Cutting', 'Assembly', 'Finishing', 'Test', 'QC'] },
+  'task-priorities': { name: 'Task Priorities', group: 'CRM', usedIn: ['Tasks', 'Production', 'Purchase'], defaults: ['Low', 'Medium', 'High', 'Urgent'] },
+  'task-statuses': { name: 'Task Statuses', group: 'CRM', usedIn: ['Tasks'], defaults: ['Draft', 'Assigned', 'In Progress', 'Blocked', 'Submitted'] },
+  warehouses: { name: 'Warehouses', group: 'CRM', usedIn: ['Inventory', 'Purchase'], defaults: ['WH-A', 'WH-B'] },
+  'purchase-departments': { name: 'Purchase Departments', group: 'CRM', usedIn: ['Purchase'], defaults: ['Production', 'Projects', 'Service', 'Office Admin'] },
+  'stock-issue-reasons': { name: 'Stock Issue Reasons', group: 'CRM', usedIn: ['Inventory'], defaults: ['Production', 'Project site', 'Service / repair', 'Sample'] },
+  'stock-adjustment-reasons': { name: 'Stock Adjustment Reasons', group: 'CRM', usedIn: ['Inventory'], defaults: ['Cyclecount shortage', 'Cyclecount excess', 'Damaged / expired', 'Data entry correction'] },
+  departments: { name: 'Departments', group: 'CRM', usedIn: ['Team', 'Tasks', 'Accounts'], defaults: ['Sales', 'Production', 'Purchase', 'Accounts', 'Projects', 'Service', 'Office Admin'] },
+  'leave-categories': { name: 'Leave Categories', group: 'CRM', usedIn: ['Team'], defaults: ['Casual Leave', 'Sick Leave'] },
+  'service-types': { name: 'Service Types', group: 'CRM', usedIn: ['Service'], defaults: ['Remote', 'On-site', 'Engineer visit'] },
+  'service-categories': { name: 'Service Ticket Categories', group: 'CRM', usedIn: ['Service'], defaults: ['Diagnosis', 'Repair', 'Preventive maintenance', 'Installation', 'Training'] },
 };
 
 const LIST_KEYS = Object.keys(DROPDOWN_LISTS);
@@ -105,6 +170,8 @@ const ensureDefaults = async (lists: string[]) => {
     seededLists.add(list);
   }
 };
+
+export const ensureDropdownDefaults = ensureDefaults;
 
 /** Records the signed-in admin as the last one to change a list. */
 const touchList = async (req: AuthRequest, list: string) => {
