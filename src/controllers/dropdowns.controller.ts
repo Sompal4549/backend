@@ -119,6 +119,7 @@ export const DROPDOWN_LISTS: Record<string, DropdownListDefinition> = {
   'leave-categories': { name: 'Leave Categories', group: 'CRM', usedIn: ['Team'], defaults: ['Casual Leave', 'Sick Leave'] },
   'service-types': { name: 'Service Types', group: 'CRM', usedIn: ['Service'], defaults: ['Remote', 'On-site', 'Engineer visit'] },
   'service-categories': { name: 'Service Ticket Categories', group: 'CRM', usedIn: ['Service'], defaults: ['Diagnosis', 'Repair', 'Preventive maintenance', 'Installation', 'Training'] },
+  'job-order-approval-statuses': { name: 'Job Order Approval Statuses', group: 'CRM', usedIn: ['Job Orders'], defaults: ['Pending', 'Approved', 'Rejected', 'Returned'] },
 };
 
 const LIST_KEYS = Object.keys(DROPDOWN_LISTS);
