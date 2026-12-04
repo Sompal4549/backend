@@ -1,138 +1,11 @@
 import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { EstimateModel } from '../../../models/estimate.model';
+import { ClientModel } from '../../../models/client.model';
 import { successResponse, errorResponse } from '../../../utils/api-response';
 import { validateBillingPartyTaxIds } from '../../../utils/gst-validator';
 
 export const crmEstimatesRouter = Router();
-
-export const DEFAULT_ESTIMATE_PAYLOAD = {
-  code: 'EST-2026-0001',
-  estimateNo: 'DHIPL/EST/26-27/063',
-  proformaInvoiceNo: 'DHIPL/EST/26-27/063',
-  supplyDate: '20 Aug 2026',
-  saleType: 'INTERSTATE',
-  mode: 'Default' as const,
-  seller: {
-    name: 'Design House India Pvt. Ltd.',
-    address: '12/51-52, Site-II, Loni Road Industrial Area, Mohan Nagar\nGhaziabad - 201007, INDIA\nState - Uttar Pradesh, State Code - 09',
-    mobile: '9810247319',
-    email: 'info@namogangewellness.com',
-    website: 'www.namogangewellness.com',
-    gstin: '09AAECD0371J1ZU',
-  },
-  buyer: {
-    name: 'ASHA FOUNDATION',
-    address: 'A 1/61 Ground Floor Panchsheel Enclave\nNew Delhi - 110017, Delhi, India',
-    contactPerson: 'Divya K',
-    email: 'ashafoundation.as@gmail.com',
-    mobile: '8971144594',
-    gstin: 'BJBPK4696K',
-    stateCode: '07',
-  },
-  estimateDetails: {
-    estimateNo: 'DHIPL/EST/26-27/063',
-    estimateDate: '07 Aug 2026',
-    typeOfSupply: 'INTERSTATE',
-    supplyDate: '20 Aug 2026',
-    createdDate: '07 Aug 2026',
-    createdTime: '11:42 am',
-    createdBy: 'Nidhi Sharma',
-    placeOfSupply: 'Delhi',
-    stateCode: '07',
-    contactNo: '9220408164',
-    stateOfSupply: 'Delhi',
-    reverseCharge: 'No',
-    copyType: 'ORIGINAL ESTIMATE',
-  },
-  shipmentDetails: {
-    groupHeader: '9TH EDITION OF INTERNATIONAL HEALTH\nHall Nos. 12, Pragati Maidan\nNew Delhi - 110001, Delhi, India',
-    contactPerson: 'Chiranjeev Sharma',
-    contactNo: '9220408164',
-    email: 'chiranjeev@namogangewellness.com',
-    gstin: '09AAFCN9238F1Z6',
-  },
-  items: [
-    {
-      sNo: 1,
-      description: 'EXHIBITION STALL CHARGES',
-      subDescription: 'Stall No. Exhibition Stall Space (9 Sqm) Stall No 103 | Shell Space',
-      hsn: '998596',
-      qty: 1,
-      unit: 'Nos',
-      sizeH: '5',
-      sizeW: '2',
-      rate: 11000,
-      discount: 0,
-      amount: 99000,
-      itemValueForTax: 11000,
-      gstPercent: 18,
-    },
-  ],
-  totalBasicAmount: 99000,
-  totalDiscountAmount: 0,
-  taxableAmount: 99000,
-  totalGstAmount: 1980,
-  cgstRate: 9,
-  cgstAmount: 990,
-  sgstRate: 9,
-  sgstAmount: 990,
-  igstRate: 0,
-  igstAmount: 0,
-  roundOff: 0,
-  grandTotal: 100980,
-  amountInWords: 'Rupees One Lakh Nine Hundred Eighty Only.',
-  conditions: [
-    'Payments should be made through crossed cheque/D.D./RTGS/NEFT payable at Ghaziabad, favouring Design House India Pvt. Ltd.',
-    'Interest @24% p.a will be charged if the payment is not made within 7 days from the date of issue of bill.',
-    'All Disputes are subject to Ghaziabad Jurisdiction.',
-  ],
-  paymentTerms: [
-    'Advance Payment - 100%: Full payment is payable in advance on the same day of Proforma Invoice (PI) generation.',
-    'TDS under Section 194C shall be deducted on the basic value only (excluding GST). Applicable rate: 2% for Companies/Firms/other entities and 1% for Individual/HUF.',
-    'Please share the applicable TDS Certificate (Form 16A) after deduction.',
-  ],
-  bankDetails: {
-    title: 'NGWPL BANK DETAILS',
-    name: 'Punjab National Bank',
-    accountName: 'Design House India Pvt. Ltd.',
-    accountNo: '12005015000779',
-    ifsc: 'PUNB0034100',
-    branch: 'Ghaziabad, Mohan nagar',
-  },
-  signatures: [
-    {
-      title: "RECEIVER'S ACKNOWLEDGEMENT",
-      body: 'Received the above goods / services in good condition.',
-      footer: '(Signature & Company Seal)',
-      isCompanySignature: false,
-    },
-    {
-      title: 'FOR DESIGN HOUSE INDIA PVT. LTD.',
-      body: '',
-      footer: 'Authorized Signatory',
-      isCompanySignature: true,
-    },
-  ],
-  footerNote: 'This is a computer generated document and does not require a physical signature.',
-  status: 'Draft' as const,
-  createdBy: 'Nidhi Sharma',
-};
-
-let seededOnce = false;
-async function ensureDefaultEstimate() {
-  if (seededOnce) return;
-  try {
-    if (mongoose.connection.readyState !== 1) return;
-    const count = await EstimateModel.countDocuments({ isDeleted: { $ne: true } });
-    if (count === 0) {
-      await EstimateModel.create(DEFAULT_ESTIMATE_PAYLOAD);
-    }
-    seededOnce = true;
-  } catch (err: any) {
-    console.warn('[CRM Estimates] Seed warning:', err?.message);
-  }
-}
 
 function normalizeEstimatePayload(body: Record<string, any>) {
   const details = body.estimateDetails || {};
@@ -151,6 +24,7 @@ function normalizeEstimatePayload(body: Record<string, any>) {
 
   return {
     ...body,
+    clientId: body.clientId || null,
     estimateNo: estimateNo || undefined,
     proformaInvoiceNo: body.proformaInvoiceNo || estimateNo || undefined,
     supplyDate: details.supplyDate || body.supplyDate || '',
@@ -161,12 +35,21 @@ function normalizeEstimatePayload(body: Record<string, any>) {
   };
 }
 
+async function validateEstimateClient(clientId: unknown) {
+  if (!clientId) return null;
+  if (!mongoose.isValidObjectId(clientId)) return 'A valid Client reference is required.';
+  const client = await ClientModel.findOne({ _id: clientId, isDeleted: { $ne: true } }).select('_id');
+  return client ? null : 'Client not found.';
+}
+
 // GET /api/v1/crm/estimates/next-code
 crmEstimatesRouter.get('/next-code', async (_req: Request, res: Response) => {
   try {
-    await ensureDefaultEstimate();
+    if (mongoose.connection.readyState !== 1) {
+      return errorResponse(res, 'Estimates are unavailable while the database is disconnected.', 503);
+    }
     const year = new Date().getFullYear();
-    const count = mongoose.connection.readyState === 1 ? await EstimateModel.countDocuments() : 1;
+    const count = await EstimateModel.countDocuments();
     const sequence = String(count + 1).padStart(4, '0');
     const code = `EST-${year}-${sequence}`;
 
@@ -185,20 +68,13 @@ crmEstimatesRouter.get('/next-code', async (_req: Request, res: Response) => {
   }
 });
 
-// GET /api/v1/crm/estimates/default
-crmEstimatesRouter.get('/default', (_req: Request, res: Response) => {
-  return successResponse(res, DEFAULT_ESTIMATE_PAYLOAD, 'Default estimate template retrieved');
-});
-
 // GET /api/v1/crm/estimates
 crmEstimatesRouter.get('/', async (req: Request, res: Response) => {
   try {
-    await ensureDefaultEstimate();
-    const { search, status, page = '1', limit = '50' } = req.query;
-
     if (mongoose.connection.readyState !== 1) {
-      return successResponse(res, { items: [DEFAULT_ESTIMATE_PAYLOAD], total: 1 }, 'Estimates retrieved');
+      return errorResponse(res, 'Estimates are unavailable while the database is disconnected.', 503);
     }
+    const { search, status, page = '1', limit = '50' } = req.query;
 
     const query: Record<string, any> = { isDeleted: { $ne: true } };
     if (status && status !== 'All') {
@@ -247,12 +123,10 @@ crmEstimatesRouter.get('/', async (req: Request, res: Response) => {
 // GET /api/v1/crm/estimates/:id
 crmEstimatesRouter.get('/:id', async (req: Request, res: Response) => {
   try {
-    await ensureDefaultEstimate();
-    const rawId = decodeURIComponent(req.params.id);
-
     if (mongoose.connection.readyState !== 1) {
-      return successResponse(res, DEFAULT_ESTIMATE_PAYLOAD, 'Estimate retrieved');
+      return errorResponse(res, 'Estimates are unavailable while the database is disconnected.', 503);
     }
+    const rawId = decodeURIComponent(req.params.id);
 
     let estimate = null;
     if (mongoose.isValidObjectId(rawId)) {
@@ -284,8 +158,11 @@ crmEstimatesRouter.post('/', async (req: Request, res: Response) => {
       return errorResponse(res, taxIdError, 400);
     }
     if (mongoose.connection.readyState !== 1) {
-      return successResponse(res, { _id: `local-est-${Date.now()}`, ...payload }, 'Estimate saved', 201);
+      return errorResponse(res, 'Estimates cannot be saved while the database is disconnected.', 503);
     }
+
+    const clientError = await validateEstimateClient(payload.clientId);
+    if (clientError) return errorResponse(res, clientError, 400);
 
     const created = await EstimateModel.create(payload);
     return successResponse(res, created, 'Estimate created successfully', 201);
@@ -308,8 +185,11 @@ crmEstimatesRouter.put('/:id', async (req: Request, res: Response) => {
     }
 
     if (mongoose.connection.readyState !== 1) {
-      return successResponse(res, { _id: rawId, ...payload }, 'Estimate updated');
+      return errorResponse(res, 'Estimates cannot be updated while the database is disconnected.', 503);
     }
+
+    const clientError = await validateEstimateClient(payload.clientId);
+    if (clientError) return errorResponse(res, clientError, 400);
 
     const filter = mongoose.isValidObjectId(rawId)
       ? { _id: rawId, isDeleted: { $ne: true } }
@@ -338,7 +218,7 @@ crmEstimatesRouter.delete('/:id', async (req: Request, res: Response) => {
   try {
     const rawId = decodeURIComponent(req.params.id);
     if (mongoose.connection.readyState !== 1) {
-      return successResponse(res, { id: rawId }, 'Estimate deleted');
+      return errorResponse(res, 'Estimates cannot be deleted while the database is disconnected.', 503);
     }
 
     const filter = mongoose.isValidObjectId(rawId)

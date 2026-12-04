@@ -26,6 +26,8 @@ export interface IProductionOrder extends Document {
   prodOrdNo: string;
   prodOrdDate: string;
   estimateNo: string;
+  estimateId?: Types.ObjectId | null;
+  jobOrderId?: Types.ObjectId | null;
   approvalStatus: string;
   projectHead: string;
   crmCreName: string;
@@ -77,6 +79,8 @@ const productionOrderSchema = new Schema<IProductionOrder>(
     prodOrdNo: { type: String, trim: true, default: '' },
     prodOrdDate: { type: String, trim: true, default: '' },
     estimateNo: { type: String, trim: true, default: '' },
+    estimateId: { type: Schema.Types.ObjectId, ref: 'Estimate', default: null },
+    jobOrderId: { type: Schema.Types.ObjectId, ref: 'JobOrder', default: null },
     approvalStatus: { type: String, trim: true, default: 'Approved' },
     projectHead: { type: String, trim: true, default: '' },
     crmCreName: { type: String, trim: true, default: '' },

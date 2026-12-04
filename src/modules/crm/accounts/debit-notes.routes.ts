@@ -4,10 +4,11 @@ import { allocateDebitNoteSequence, DebitNoteModel } from '../../../models/debit
 import { successResponse, errorResponse } from '../../../utils/api-response';
 import { validateBillingPartyTaxIds } from '../../../utils/gst-validator';
 import { validateNoteCumulativeCap } from '../notes-validation';
+import TaxInvoiceModel from '../../../models/tax-invoice.model';
 
 export const crmDebitNotesRouter = Router();
 
-export const DEFAULT_DEBIT_NOTE_PAYLOAD = {
+const UNUSED_DEFAULT_DEBIT_NOTE_PAYLOAD = {
   code: 'DN-2026-0001',
   debitNoteNo: 'NGW/DN/26-27/008',
   debitNoteDate: '11 Jul 2026',
@@ -159,6 +160,7 @@ function normalizeDebitNotePayload(body: Record<string, any>) {
 
   return {
     ...body,
+    againstInvoiceId: body.againstInvoiceId || null,
     debitNoteDetails: {
       ...details,
       debitNoteNo: debitNoteNo || undefined,
@@ -208,11 +210,6 @@ crmDebitNotesRouter.get('/next-code', async (_req: Request, res: Response) => {
   } catch (err: any) {
     return errorResponse(res, err?.message || 'Failed to generate debit note code', 500);
   }
-});
-
-// GET /api/v1/crm/debit-notes/default
-crmDebitNotesRouter.get('/default', (_req: Request, res: Response) => {
-  return successResponse(res, DEFAULT_DEBIT_NOTE_PAYLOAD, 'Default debit note template retrieved');
 });
 
 // GET /api/v1/crm/debit-notes
@@ -307,7 +304,15 @@ crmDebitNotesRouter.post('/', async (req: Request, res: Response) => {
       return errorResponse(res, taxIdError, 400);
     }
 
-    const againstInvoiceNo = String(payload.againstInvoiceNo || '').trim();
+    let againstInvoiceNo = String(payload.againstInvoiceNo || '').trim();
+    if (payload.againstInvoiceId) {
+      if (!mongoose.isValidObjectId(payload.againstInvoiceId)) return errorResponse(res, 'A valid Tax Invoice reference is required.', 400);
+      const invoice = await TaxInvoiceModel.findById(payload.againstInvoiceId);
+      if (!invoice) return errorResponse(res, 'Source Tax Invoice not found.', 404);
+      payload.againstInvoiceNo = invoice.invoiceNo;
+      payload.againstInvoiceDate = invoice.invoiceDate;
+      againstInvoiceNo = invoice.invoiceNo;
+    }
     try {
       await validateNoteCumulativeCap({
         model: DebitNoteModel,

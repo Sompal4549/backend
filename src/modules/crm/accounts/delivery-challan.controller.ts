@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import DeliveryChallan from '../../../models/delivery-challan.model';
 import { ClientModel } from '../../../models/client.model';
 import { validateBillingPartyTaxIds } from '../../../utils/gst-validator';
+import ProductionOrder from '../../../models/production-order.model';
 
 export const getDeliveryChallans = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -85,6 +86,21 @@ export const getDeliveryChallanById = async (req: Request, res: Response, next: 
 export const createDeliveryChallan = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const challanData = { ...req.body };
+    if (challanData.productionOrderId) {
+      if (!mongoose.isValidObjectId(challanData.productionOrderId)) {
+        return res.status(400).json({ success: false, message: 'A valid Production Order reference is required.' });
+      }
+      const productionOrder = await ProductionOrder.findById(challanData.productionOrderId);
+      if (!productionOrder) return res.status(404).json({ success: false, message: 'Source Production Order not found.' });
+      if (!['Ready for Dispatch', 'Dispatched'].includes(productionOrder.status)) {
+        return res.status(409).json({ success: false, message: 'Production Order must be ready for dispatch before creating a Delivery Challan.' });
+      }
+      challanData.poNo = productionOrder.prodOrdNo;
+      challanData.jobOrderId = productionOrder.jobOrderId;
+      challanData.estimateId = productionOrder.estimateId;
+      challanData.client = productionOrder.client;
+      challanData.site = productionOrder.site;
+    }
     const taxIdError = validateBillingPartyTaxIds(challanData, { allowBuyerPan: true });
     if (taxIdError) {
       return res.status(400).json({ success: false, message: taxIdError });

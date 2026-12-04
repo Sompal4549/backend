@@ -67,6 +67,7 @@ import { crmRouter } from './modules/crm/crm.routes';
 import { crmCreditNotesRouter } from './modules/crm/accounts/credit-notes.routes';
 import { crmEstimatesRouter } from './modules/crm/quotations/estimates.routes';
 import { lazyInfraRouter } from './modules/infrastructure/infra.permissions';
+import { apiLimitsRouter } from './routes/api-limits.routes';
 
 export const createApp = () => {
   const app = express();
@@ -96,14 +97,15 @@ export const createApp = () => {
     /^\/api(\/v1)?\/(auth\/(login|register|verify-2fa|forgot-password|reset-password|email-otp|whatsapp-otp|send-|verify-)|admin\/(login|forgot-password|reset-password|verify-2fa)|otp\/|verify\/)/;
   const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: config.env === 'development' ? 1000 : 30,
+    max: config.env === 'development' ? 1000 : 5,
     standardHeaders: true,
     legacyHeaders: false,
     message: { success: false, message: 'Too many attempts. Please try again after some time.' },
     skip: (req) => {
       const ip = req.ip || '';
       const isLocal = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
-      return isLocal || !SENSITIVE_AUTH_PATH.test(req.path);
+      const isWhatsAppOtpSend = /^\/api(\/v1)?\/auth\/(whatsapp-otp\/send|send-phone-otp)$/.test(req.path);
+      return isLocal || isWhatsAppOtpSend || !SENSITIVE_AUTH_PATH.test(req.path);
     },
   });
   app.use(authLimiter);
@@ -311,6 +313,7 @@ export const createApp = () => {
   mountRoute('/verify', verifyRouter);
   mountRoute('/verify-image', verifyImageRouter);
   mountRoute('/otp', otpRouter);
+  mountRoute('/api-limits', apiLimitsRouter);
   mountRoute('/analytics', analyticsRouter);
   mountRoute('/dropdowns', dropdownsRouter);
   mountRoute('/settings', settingsRouter);

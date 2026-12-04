@@ -54,6 +54,9 @@ export interface IDeliveryChallan extends Document {
   };
   client?: Types.ObjectId | null;
   site?: Types.ObjectId | null;
+  productionOrderId?: Types.ObjectId | null;
+  jobOrderId?: Types.ObjectId | null;
+  estimateId?: Types.ObjectId | null;
   items: IDeliveryChallanItem[];
   subTotal: number;
   taxableAmount: number;
@@ -143,6 +146,9 @@ const deliveryChallanSchema = new Schema<IDeliveryChallan>(
     },
     client: { type: Schema.Types.ObjectId, ref: 'Client', default: null },
     site: { type: Schema.Types.ObjectId, ref: 'Site', default: null },
+    productionOrderId: { type: Schema.Types.ObjectId, ref: 'ProductionOrder', default: null },
+    jobOrderId: { type: Schema.Types.ObjectId, ref: 'JobOrder', default: null },
+    estimateId: { type: Schema.Types.ObjectId, ref: 'Estimate', default: null },
     items: [challanItemSchema],
     subTotal: { type: Number, default: 0 },
     taxableAmount: { type: Number, default: 0 },

@@ -59,6 +59,10 @@ export interface ITaxInvoice extends Document {
   };
   client?: Types.ObjectId | null;
   site?: Types.ObjectId | null;
+  deliveryChallanId?: Types.ObjectId | null;
+  productionOrderId?: Types.ObjectId | null;
+  jobOrderId?: Types.ObjectId | null;
+  estimateId?: Types.ObjectId | null;
   items: ITaxInvoiceItem[];
   hsnSummary: any[];
   subTotal: number;
@@ -155,6 +159,10 @@ const taxInvoiceSchema = new Schema<ITaxInvoice>(
     },
     client: { type: Schema.Types.ObjectId, ref: 'Client', default: null },
     site: { type: Schema.Types.ObjectId, ref: 'Site', default: null },
+    deliveryChallanId: { type: Schema.Types.ObjectId, ref: 'DeliveryChallan', default: null },
+    productionOrderId: { type: Schema.Types.ObjectId, ref: 'ProductionOrder', default: null },
+    jobOrderId: { type: Schema.Types.ObjectId, ref: 'JobOrder', default: null },
+    estimateId: { type: Schema.Types.ObjectId, ref: 'Estimate', default: null },
     items: [invoiceItemSchema],
     hsnSummary: { type: [Schema.Types.Mixed] as any, default: [] },
     subTotal: { type: Number, default: 0 },

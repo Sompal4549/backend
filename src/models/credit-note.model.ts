@@ -1,4 +1,4 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import mongoose, { Schema, Document, Types } from 'mongoose';
 
 export interface ICreditNoteItem {
   sNo: number;
@@ -22,6 +22,7 @@ export interface ICreditNoteSignature {
 }
 
 export interface ICreditNote extends Document {
+  againstInvoiceId?: Types.ObjectId | null;
   code: string;
   creditNoteNo: string;
   creditNoteDate: string;
@@ -141,6 +142,7 @@ const creditNoteSignatureSchema = new Schema<ICreditNoteSignature>(
 
 const creditNoteSchema = new Schema<ICreditNote>(
   {
+    againstInvoiceId: { type: Schema.Types.ObjectId, ref: 'TaxInvoice', default: null },
     code: { type: String, unique: true, trim: true, index: true },
     creditNoteNo: { type: String, unique: true, trim: true, index: true },
     creditNoteDate: { type: String, default: '', trim: true },

@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import JobOrder from '../../../models/job-order.model';
 import { ClientModel } from '../../../models/client.model';
+import EstimateModel from '../../../models/estimate.model';
 
 export const getJobOrders = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -49,6 +50,7 @@ export const getJobOrders = async (req: Request, res: Response, next: NextFuncti
 
     if (mongoose.models.Client) q = q.populate('client', 'name contact phone email city');
     if (mongoose.models.Site) q = q.populate('site', 'name code location');
+    if (mongoose.models.Estimate) q = q.populate('estimateId', 'code estimateNo status buyer items');
 
     const orders = await q;
 
@@ -75,6 +77,7 @@ export const getJobOrderById = async (req: Request, res: Response, next: NextFun
 
     if (mongoose.models.Client) q = q.populate('client', 'name contact phone email city');
     if (mongoose.models.Site) q = q.populate('site', 'name code location');
+    if (mongoose.models.Estimate) q = q.populate('estimateId', 'code estimateNo status buyer items');
 
     const order = await q;
     if (!order) {
@@ -91,6 +94,19 @@ export const getJobOrderById = async (req: Request, res: Response, next: NextFun
 export const createJobOrder = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const orderData = { ...req.body };
+
+    if (orderData.estimateId) {
+      if (!mongoose.isValidObjectId(orderData.estimateId)) {
+        return res.status(400).json({ success: false, message: 'A valid Estimate reference is required.' });
+      }
+      const estimate = await EstimateModel.findOne({ _id: orderData.estimateId, isDeleted: { $ne: true } });
+      if (!estimate) return res.status(404).json({ success: false, message: 'Source Estimate not found.' });
+      if (estimate.status !== 'Accepted') {
+        return res.status(409).json({ success: false, message: 'The Estimate must be accepted before creating a Job Order.' });
+      }
+      orderData.estimateNo = estimate.estimateNo;
+      if (estimate.clientId) orderData.client = estimate.clientId;
+    }
 
     if (orderData.client && String(orderData.client).match(/^[0-9a-fA-F]{24}$/)) {
       const clientDoc = await ClientModel.findById(orderData.client);

@@ -24,6 +24,7 @@ export interface IJobOrder extends Document {
   email: string;
   projectHead: string;
   estimateNo: string;
+  estimateId?: Types.ObjectId | null;
   jobOrderNo: string;
   jobOrderDate: string;
   approvalStatus: string;
@@ -75,6 +76,7 @@ const jobOrderSchema = new Schema<IJobOrder>(
     email: { type: String, trim: true, default: '' },
     projectHead: { type: String, trim: true, default: '' },
     estimateNo: { type: String, trim: true, default: '' },
+    estimateId: { type: Schema.Types.ObjectId, ref: 'Estimate', default: null },
     jobOrderNo: { type: String, trim: true, default: '' },
     jobOrderDate: { type: String, trim: true, default: '' },
     approvalStatus: { type: String, trim: true, default: 'Approved' },

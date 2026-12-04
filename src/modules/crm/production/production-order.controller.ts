@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import ProductionOrder from '../../../models/production-order.model';
 import { ClientModel } from '../../../models/client.model';
+import JobOrder from '../../../models/job-order.model';
 
 export const getProductionOrders = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -51,6 +52,7 @@ export const getProductionOrders = async (req: Request, res: Response, next: Nex
 
     if (mongoose.models.Client) q = q.populate('client', 'name contact phone email city');
     if (mongoose.models.Site) q = q.populate('site', 'name code location');
+    if (mongoose.models.JobOrder) q = q.populate('jobOrderId', 'code jobOrderNo estimateNo estimateId status items');
 
     const orders = await q;
 
@@ -77,6 +79,7 @@ export const getProductionOrderById = async (req: Request, res: Response, next: 
 
     if (mongoose.models.Client) q = q.populate('client', 'name contact phone email city');
     if (mongoose.models.Site) q = q.populate('site', 'name code location');
+    if (mongoose.models.JobOrder) q = q.populate('jobOrderId', 'code jobOrderNo estimateNo estimateId status items');
 
     const order = await q;
     if (!order) {
@@ -93,6 +96,22 @@ export const getProductionOrderById = async (req: Request, res: Response, next: 
 export const createProductionOrder = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const orderData = { ...req.body };
+
+    if (orderData.jobOrderId) {
+      if (!mongoose.isValidObjectId(orderData.jobOrderId)) {
+        return res.status(400).json({ success: false, message: 'A valid Job Order reference is required.' });
+      }
+      const jobOrder = await JobOrder.findById(orderData.jobOrderId);
+      if (!jobOrder) return res.status(404).json({ success: false, message: 'Source Job Order not found.' });
+      if (jobOrder.status !== 'Approved') {
+        return res.status(409).json({ success: false, message: 'The Job Order must be approved before creating a Production Order.' });
+      }
+      orderData.jobOrderNo = jobOrder.jobOrderNo;
+      orderData.estimateId = jobOrder.estimateId;
+      orderData.estimateNo = jobOrder.estimateNo;
+      orderData.client = jobOrder.client;
+      orderData.site = jobOrder.site;
+    }
 
     if (orderData.client && String(orderData.client).match(/^[0-9a-fA-F]{24}$/)) {
       const clientDoc = await ClientModel.findById(orderData.client);

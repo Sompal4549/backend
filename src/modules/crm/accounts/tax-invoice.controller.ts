@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import TaxInvoice from '../../../models/tax-invoice.model';
 import { ClientModel } from '../../../models/client.model';
 import { validateBillingPartyTaxIds } from '../../../utils/gst-validator';
+import DeliveryChallan from '../../../models/delivery-challan.model';
 
 // @desc    Get all tax invoices
 // @route   GET /api/v1/crm/tax-invoices
@@ -59,6 +60,7 @@ export const getTaxInvoices = async (req: Request, res: Response, next: NextFunc
     if (mongoose.models.Site) {
       q = q.populate('site', 'name code location');
     }
+    if (mongoose.models.DeliveryChallan) q = q.populate('deliveryChallanId', 'challanNo productionOrderId jobOrderId estimateId');
 
     const invoices = await q;
 
@@ -97,6 +99,7 @@ export const getTaxInvoiceById = async (req: Request, res: Response, next: NextF
     if (mongoose.models.Site) {
       q = q.populate('site', 'name code location');
     }
+    if (mongoose.models.DeliveryChallan) q = q.populate('deliveryChallanId', 'challanNo productionOrderId jobOrderId estimateId');
 
     const invoice = await q;
 
@@ -198,6 +201,20 @@ export const getTaxInvoiceById = async (req: Request, res: Response, next: NextF
 export const createTaxInvoice = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const invoiceData = { ...req.body };
+    if (invoiceData.deliveryChallanId) {
+      if (!mongoose.isValidObjectId(invoiceData.deliveryChallanId)) {
+        return res.status(400).json({ success: false, message: 'A valid Delivery Challan reference is required.' });
+      }
+      const challan = await DeliveryChallan.findById(invoiceData.deliveryChallanId);
+      if (!challan) return res.status(404).json({ success: false, message: 'Source Delivery Challan not found.' });
+      invoiceData.deliveryChallanNo = challan.challanNo;
+      invoiceData.poNo = challan.poNo;
+      invoiceData.productionOrderId = challan.productionOrderId;
+      invoiceData.jobOrderId = challan.jobOrderId;
+      invoiceData.estimateId = challan.estimateId;
+      invoiceData.client = challan.client;
+      invoiceData.site = challan.site;
+    }
     const taxIdError = validateBillingPartyTaxIds(invoiceData, { allowBuyerPan: true });
     if (taxIdError) {
       return res.status(400).json({ success: false, message: taxIdError });

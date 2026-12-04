@@ -22,6 +22,7 @@ export interface IDebitNoteSignature {
 }
 
 export interface IDebitNote extends Document {
+  againstInvoiceId?: mongoose.Types.ObjectId | null;
   code: string;
   debitNoteNo: string;
   debitNoteDate: string;
@@ -141,6 +142,7 @@ const debitNoteSignatureSchema = new Schema<IDebitNoteSignature>(
 
 const debitNoteSchema = new Schema<IDebitNote>(
   {
+    againstInvoiceId: { type: Schema.Types.ObjectId, ref: 'TaxInvoice', default: null },
     code: { type: String, unique: true, trim: true, index: true },
     debitNoteNo: { type: String, unique: true, trim: true, index: true },
     debitNoteDate: { type: String, default: '', trim: true },

@@ -24,6 +24,7 @@ export interface IEstimateSignature {
 }
 
 export interface IEstimate extends Document {
+  clientId?: mongoose.Types.ObjectId | null;
   code: string;
   estimateNo: string;
   proformaInvoiceNo: string;
@@ -135,6 +136,7 @@ const estimateSignatureSchema = new Schema<IEstimateSignature>(
 
 const estimateSchema = new Schema<IEstimate>(
   {
+    clientId: { type: Schema.Types.ObjectId, ref: 'Client', default: null, index: true },
     code: { type: String, unique: true, trim: true, index: true },
     estimateNo: { type: String, unique: true, trim: true, index: true },
     proformaInvoiceNo: { type: String, default: '', trim: true },

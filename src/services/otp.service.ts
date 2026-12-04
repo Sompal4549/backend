@@ -6,6 +6,7 @@ import { sendEmailOtp } from './email.service';
 import { sendWhatsAppOtp } from './whatsapp.service';
 import { markUserEmailVerified, markUserPhoneVerified } from '../repositories/user.repository';
 import { AppError } from '../utils/app-error';
+import Settings from '../models/settings.model';
 
 type OtpChannel = typeof OTP_CHANNEL[keyof typeof OTP_CHANNEL];
 
@@ -33,16 +34,22 @@ const sendOtp = async (channel: OtpChannel, target: string, code: string, messag
 
 export const requestOtp = async (channel: OtpChannel, rawTarget: string, purpose = 'verification', message?: string) => {
   const target = getTarget(channel, rawTarget);
-  const windowStart = new Date(Date.now() - config.otpResendWindowMinutes * 60 * 1000);
+  let resendLimit = config.otpResendLimit;
+  let resendWindowMinutes = config.otpResendWindowMinutes;
+  if (channel === OTP_CHANNEL.WHATSAPP) {
+    const settings = await Settings.findOne({ website: 'ensis' }).select('data.whatsappOtpRateLimit').lean<{ data?: { whatsappOtpRateLimit?: { maxMessages?: number; windowMinutes?: number } } }>();
+    resendLimit = settings?.data?.whatsappOtpRateLimit?.maxMessages ?? resendLimit;
+    resendWindowMinutes = settings?.data?.whatsappOtpRateLimit?.windowMinutes ?? resendWindowMinutes;
+  }
+  const windowStart = new Date(Date.now() - resendWindowMinutes * 60 * 1000);
   const recentCount = await OtpModel.countDocuments({
     channel,
     target,
-    purpose,
     createdAt: { $gte: windowStart },
   });
 
-  if (recentCount >= config.otpResendLimit) {
-    throw new AppError(429, 'OTP retry limit reached. Please try again later.');
+  if (recentCount >= resendLimit) {
+    throw new AppError(429, `OTP send limit reached. Try again after ${resendWindowMinutes} minutes.`);
   }
 
   await OtpModel.updateMany({ channel, target, purpose, consumedAt: { $exists: false } }, { consumedAt: new Date() });

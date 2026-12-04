@@ -4,155 +4,9 @@ import { CreditNoteModel } from '../../../models/credit-note.model';
 import { successResponse, errorResponse } from '../../../utils/api-response';
 import { validateBillingPartyTaxIds } from '../../../utils/gst-validator';
 import { validateNoteCumulativeCap } from '../notes-validation';
+import TaxInvoiceModel from '../../../models/tax-invoice.model';
 
 export const crmCreditNotesRouter = Router();
-
-export const DEFAULT_CREDIT_NOTE_PAYLOAD = {
-  code: 'CRN-2026-0001',
-  creditNoteNo: 'NGW/CRD/26-27/008',
-  creditNoteDate: '11 Jul 2026',
-  againstInvoiceNo: 'NGW/INV/26-27/042',
-  againstInvoiceDate: '03 Jul 2026',
-  adjustmentType: 'Against Invoice',
-  originalInvoiceNo: 'NGW/INV/26-27/042',
-  originalInvoiceDate: '03 Jul 2026',
-  placeOfSupply: 'Delhi (07)',
-  stateCode: '07',
-  reasonHeading: 'Rate Difference',
-  reasonDetails:
-    'Service deficiency / Partial non-fulfillment of agreed exhibition services as approved by management.',
-  copyType: 'ORIGINAL COPY',
-  seller: {
-    name: 'Design House India Pvt. Ltd.',
-    address: '12/51-52, Site-II, Loni Road Industrial Area, Mohan Nagar\nGhaziabad - 201007, INDIA\nState - Uttar Pradesh, State Code - 09',
-    mobile: '9810247319',
-    gstin: '09AAECD0371J1ZU',
-    email: 'info@namogangewellness.com',
-    website: 'www.namogangewellness.com',
-  },
-  buyer: {
-    name: 'RASHTRIYA SWAYAMSEVAK SANGH',
-    address: 'Vill. Begumpur Roopchand Urf Sisouna Jatt\nJagner, - 246731, Uttar Pradesh, India',
-    contactPerson: 'Mr. Manish Sirohi',
-    email: 'manishsirohi021@gmail.com',
-    mobile: '99494944949',
-    gstin: '09ABCDE1234F1Z5',
-    stateCode: '09',
-  },
-  creditNoteDetails: {
-    againstInvoiceNo: 'NGW/INV/26-27/042',
-    againstInvoiceDate: '03 Jul 2026',
-    adjustmentType: 'Against Invoice',
-    creditNoteNo: 'NGW/CRD/26-27/008',
-    creditNoteDate: '11 Jul 2026',
-    originalInvoiceNo: 'NGW/INV/26-27/042',
-    originalInvoiceDate: '03 Jul 2026',
-    placeOfSupply: 'Delhi (07)',
-    reasonHeading: 'Rate Difference',
-    reasonDetails:
-      'Service deficiency / Partial non-fulfillment of agreed exhibition services as approved by management.',
-    copyType: 'ORIGINAL COPY',
-  },
-  shipmentDetails: {
-    groupHeader: '9TH EDITION OF INTERNATIONAL HEALTH',
-    contactPerson: 'Chiranjeev Sharma',
-    contactNo: '9220408164',
-    email: 'chiranjeev@namogangewellness.com',
-    gstin: '09AAFCN9238F1Z6',
-  },
-  items: [
-    {
-      sNo: 1,
-      description: 'EXPO (IRWE GLOBAL EDITION)',
-      subDescription: 'Stall Booking: 137 (Shell Space)',
-      hsn: '998596',
-      qty: 1,
-      unit: 'Sqm',
-      sizeH: '3m',
-      sizeW: '3m',
-      rate: 58706,
-      discount: 0,
-      amount: 58706,
-    },
-  ],
-  totalTaxableValue: 58706,
-  cgstRate: 9,
-  cgstAmount: 5284,
-  sgstRate: 9,
-  sgstAmount: 5284,
-  igstRate: 0,
-  igstAmount: 0,
-  grandTotalGst: 10567,
-  tdsImpact: 0,
-  grandTotal: 69273,
-  netAdjustmentAmount: 69273,
-  amountInWords: 'Rupees Sixty Nine Thousand Two Hundred Seventy Three Only.',
-  conditions: [
-    'This Credit Note is issued in accordance with Section 34 of the CGST Act, 2017.',
-    'Credit note value will be adjusted against subsequent invoices or refunded as agreed.',
-    'Booking / services adjustment is subject to company policy and management approval.',
-    'Any discrepancy must be brought to notice within 7 days of receipt.',
-    'All disputes are subject to Delhi Jurisdiction only.',
-  ],
-  paymentTerms: [
-    'Adjustment: Full credit value is credited to the customer account ledger on the date of credit note generation.',
-    'TDS / GST Adjustment: The applicable GST component will be adjusted in corresponding GSTR filings.',
-    'Please reconcile your accounts and confirm ledger balance.',
-  ],
-  bankDetails: {
-    title: 'NGWPL BANK DETAILS',
-    name: 'Kotak Mahindra Bank',
-    accountName: 'Namo Gange Wellness Pvt. Ltd.',
-    accountNo: '6812013962',
-    ifsc: 'KKBK0004584',
-    branch: 'Jagriti Enclave Delhi',
-  },
-  contactBar: {
-    phone: '+91 96549 00525',
-    email: 'info@namogangewellness.com',
-    website: 'www.namogangewellness.com',
-  },
-  signatures: [
-    {
-      title: 'PREPARED BY',
-      body: 'Nitin / Finance Executive / 11 Jul 2026',
-      footer: '(Signature)',
-      isCompanySignature: false,
-    },
-    {
-      title: 'REVIEWED BY',
-      body: 'Nitin / Full Stack Developer / 11 Jul 2026',
-      footer: '(Signature)',
-      isCompanySignature: false,
-    },
-    {
-      title: 'FOR NAMO GANGE WELLNESS PVT. LTD.',
-      body: '',
-      footer: 'Authorized Signatory',
-      isCompanySignature: true,
-    },
-  ],
-  registeredAddress:
-    'First Floor, E-1, Opposite KFC, Kalkaji Main Market, South Delhi-110019, Delhi, India',
-  footerNote: 'This is a computer generated document and does not require a physical signature.',
-  status: 'Issued' as const,
-  createdBy: 'Admin',
-};
-
-let seededOnce = false;
-async function ensureDefaultCreditNote() {
-  if (seededOnce) return;
-  try {
-    if (mongoose.connection.readyState !== 1) return;
-    const count = await CreditNoteModel.countDocuments({ isDeleted: { $ne: true } });
-    if (count === 0) {
-      await CreditNoteModel.create(DEFAULT_CREDIT_NOTE_PAYLOAD);
-    }
-    seededOnce = true;
-  } catch (err: any) {
-    console.warn('[CRM CreditNotes] Seed warning:', err?.message);
-  }
-}
 
 function normalizeCreditNotePayload(body: Record<string, any>) {
   const details = body.creditNoteDetails || {};
@@ -174,6 +28,7 @@ function normalizeCreditNotePayload(body: Record<string, any>) {
 
   return {
     ...body,
+    againstInvoiceId: body.againstInvoiceId || null,
     creditNoteNo: creditNoteNo || undefined,
     creditNoteDate: details.creditNoteDate || body.creditNoteDate || '',
     againstInvoiceNo: details.againstInvoiceNo || body.againstInvoiceNo || '',
@@ -196,10 +51,11 @@ function normalizeCreditNotePayload(body: Record<string, any>) {
 // GET /api/v1/crm/credit-notes/next-code
 crmCreditNotesRouter.get('/next-code', async (_req: Request, res: Response) => {
   try {
-    await ensureDefaultCreditNote();
+    if (mongoose.connection.readyState !== 1) {
+      return errorResponse(res, 'Credit Notes are unavailable while the database is disconnected.', 503);
+    }
     const year = new Date().getFullYear();
-    const count =
-      mongoose.connection.readyState === 1 ? await CreditNoteModel.countDocuments() : 1;
+    const count = await CreditNoteModel.countDocuments();
     const sequence = String(count + 1).padStart(4, '0');
     const code = `CRN-${year}-${sequence}`;
 
@@ -214,20 +70,13 @@ crmCreditNotesRouter.get('/next-code', async (_req: Request, res: Response) => {
   }
 });
 
-// GET /api/v1/crm/credit-notes/default
-crmCreditNotesRouter.get('/default', (_req: Request, res: Response) => {
-  return successResponse(res, DEFAULT_CREDIT_NOTE_PAYLOAD, 'Default credit note template retrieved');
-});
-
 // GET /api/v1/crm/credit-notes
 crmCreditNotesRouter.get('/', async (req: Request, res: Response) => {
   try {
-    await ensureDefaultCreditNote();
-    const { search, status, page = '1', limit = '50' } = req.query;
-
     if (mongoose.connection.readyState !== 1) {
-      return successResponse(res, { items: [DEFAULT_CREDIT_NOTE_PAYLOAD], total: 1 }, 'Credit notes retrieved');
+      return errorResponse(res, 'Credit Notes are unavailable while the database is disconnected.', 503);
     }
+    const { search, status, page = '1', limit = '50' } = req.query;
 
     const query: Record<string, any> = { isDeleted: { $ne: true } };
     if (status && status !== 'All') {
@@ -275,12 +124,10 @@ crmCreditNotesRouter.get('/', async (req: Request, res: Response) => {
 // GET /api/v1/crm/credit-notes/:id
 crmCreditNotesRouter.get('/:id', async (req: Request, res: Response) => {
   try {
-    await ensureDefaultCreditNote();
-    const rawId = decodeURIComponent(req.params.id);
-
     if (mongoose.connection.readyState !== 1) {
-      return successResponse(res, DEFAULT_CREDIT_NOTE_PAYLOAD, 'Credit note retrieved');
+      return errorResponse(res, 'Credit Notes are unavailable while the database is disconnected.', 503);
     }
+    const rawId = decodeURIComponent(req.params.id);
 
     let note = null;
     if (mongoose.isValidObjectId(rawId)) {
@@ -312,7 +159,15 @@ crmCreditNotesRouter.post('/', async (req: Request, res: Response) => {
       return errorResponse(res, taxIdError, 400);
     }
 
-    const againstInvoiceNo = String(payload.againstInvoiceNo || '').trim();
+    let againstInvoiceNo = String(payload.againstInvoiceNo || '').trim();
+    if (payload.againstInvoiceId) {
+      if (!mongoose.isValidObjectId(payload.againstInvoiceId)) return errorResponse(res, 'A valid Tax Invoice reference is required.', 400);
+      const invoice = await TaxInvoiceModel.findById(payload.againstInvoiceId);
+      if (!invoice) return errorResponse(res, 'Source Tax Invoice not found.', 404);
+      payload.againstInvoiceNo = invoice.invoiceNo;
+      payload.againstInvoiceDate = invoice.invoiceDate;
+      againstInvoiceNo = invoice.invoiceNo;
+    }
     try {
       await validateNoteCumulativeCap({
         model: CreditNoteModel,
@@ -324,7 +179,7 @@ crmCreditNotesRouter.post('/', async (req: Request, res: Response) => {
     }
 
     if (mongoose.connection.readyState !== 1) {
-      return successResponse(res, { _id: `local-cn-${Date.now()}`, ...payload }, 'Credit Note saved', 201);
+      return errorResponse(res, 'Credit Notes cannot be saved while the database is disconnected.', 503);
     }
 
     const created = await CreditNoteModel.create(payload);
@@ -348,7 +203,7 @@ crmCreditNotesRouter.put('/:id', async (req: Request, res: Response) => {
     }
 
     if (mongoose.connection.readyState !== 1) {
-      return successResponse(res, { _id: rawId, ...payload }, 'Credit Note updated');
+      return errorResponse(res, 'Credit Notes cannot be updated while the database is disconnected.', 503);
     }
 
     const filter = mongoose.isValidObjectId(rawId)
@@ -392,7 +247,7 @@ crmCreditNotesRouter.delete('/:id', async (req: Request, res: Response) => {
   try {
     const rawId = decodeURIComponent(req.params.id);
     if (mongoose.connection.readyState !== 1) {
-      return successResponse(res, { id: rawId }, 'Credit Note deleted');
+      return errorResponse(res, 'Credit Notes cannot be deleted while the database is disconnected.', 503);
     }
 
     const filter = mongoose.isValidObjectId(rawId)
