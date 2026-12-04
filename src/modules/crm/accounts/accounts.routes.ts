@@ -18,6 +18,13 @@ import { readIdempotencyKey, runIdempotent } from '../idempotency.util';
 
 export const crmAccountsRouter = Router();
 
+function defaultDueDate(invoiceDate: unknown, createdAt: unknown): string {
+  const date = new Date(String(invoiceDate || createdAt || new Date().toISOString()));
+  if (Number.isNaN(date.getTime())) return new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  date.setDate(date.getDate() + 7);
+  return date.toISOString().slice(0, 10);
+}
+
 async function getAccountsOverview() {
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -51,9 +58,15 @@ async function getAccountsOverview() {
     const client = ti.client ? clientNames.get(ti.client.toString()) || ti.buyer?.name || 'Unknown' : ti.buyer?.name || 'Unknown';
     const grandTotal = ti.grandTotal || 0;
     // Tax invoices don't track partial payments directly; treat as outstanding if not 'Paid'
-    const received = ti.status === 'Paid' ? grandTotal : 0;
-    const outstanding = grandTotal - received;
-    const dueDate = ti.invoiceDate ? new Date(ti.invoiceDate) : new Date(ti.createdAt);
+    const invoiceReferences = [String(ti.invoiceNo || ''), String(ti.code || '')];
+    const receiptAllocated = ledger.receipts
+      .filter((receipt) => receipt.status !== 'Draft')
+      .reduce((total, receipt) => total + (receipt.allocations || []).reduce((sum: number, allocation: any) =>
+        invoiceReferences.includes(String(allocation?.invoiceId || '').trim()) ? sum + (Number(allocation.allocate) || 0) : sum, 0), 0);
+    const recordedPaid = Number(ti.paymentReceived) || 0;
+    const received = ti.status === 'Paid' && recordedPaid === 0 ? grandTotal : Math.min(grandTotal, Math.max(recordedPaid, receiptAllocated));
+    const outstanding = Math.max(0, grandTotal - received);
+    const dueDate = new Date(ti.dueDate || defaultDueDate(ti.invoiceDate, ti.createdAt));
     let status: ReceivableRow['status'] = { label: 'Paid', tone: 'success' };
     if (ti.status === 'Overdue' || (outstanding > 0 && dueDate < now)) status = { label: 'Overdue', tone: 'danger' };
     else if (ti.status === 'Partially Paid' || (received > 0 && outstanding > 0)) status = { label: 'Part paid', tone: 'warning' };
@@ -74,7 +87,7 @@ async function getAccountsOverview() {
     const total = inv.totalAmount || 0;
     const received = inv.paymentReceived || 0;
     const outstanding = total - received;
-    const dueDate = inv.dueDate ? new Date(inv.dueDate) : new Date(inv.createdAt);
+    const dueDate = inv.dueDate ? new Date(inv.dueDate) : new Date(defaultDueDate(inv.createdAt, inv.createdAt));
     let status: ReceivableRow['status'] = { label: 'Paid', tone: 'success' };
     if (outstanding > 0) {
       if (dueDate < now) status = { label: 'Overdue', tone: 'danger' };
@@ -101,14 +114,11 @@ async function getAccountsOverview() {
   const overdueOutstanding = allReceivables.filter(r => r.status.label === 'Overdue').reduce((sum, r) => sum + r.outstanding, 0);
   const overdueShare = totalReceivables > 0 ? Math.round((overdueOutstanding / totalReceivables) * 100) : 0;
 
-  // Collections MTD: invoice receipts + stored customer receipts
-  const invoiceCollectionsMtd = allReceivables
-    .filter((r) => r.received > 0 && new Date(r.dueDate) >= startOfMonth)
-    .reduce((sum, r) => sum + r.received, 0);
+  // Receipts are the event-level source of truth; invoice balances mirror these allocations.
   const receiptCollectionsMtd = ledger.receipts
-    .filter((r) => r.status !== 'Draft' && new Date(r.dateTime || r.createdAt) >= startOfMonth)
+    .filter((r) => r.status !== 'Draft' && new Date(r.dateTime || r.createdAt) >= startOfMonth && new Date(r.dateTime || r.createdAt) <= now)
     .reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
-  const collectionsMtd = invoiceCollectionsMtd + receiptCollectionsMtd;
+  const collectionsMtd = receiptCollectionsMtd;
 
   // Expenses MTD from stored expenses
   const expensesMtd = ledger.expenses
@@ -220,23 +230,7 @@ async function getAccountsOverview() {
     })),
   ];
 
-  const invoiceTxns = allReceivables
-    .filter((r) => r.received > 0)
-    .map((r) => ({
-      id: `txn-${r.invoice}`,
-      _sortAt: new Date(r.dueDate).getTime(),
-      date: formatAtShort(r.dueDate),
-      time: '10:00 AM',
-      type: 'Receipt',
-      voucher: r.invoice,
-      party: r.client,
-      description: `Invoice payment (${r.invoice})`,
-      amount: `+${fmt(r.received)}`,
-      mode: 'Bank',
-      status: { label: 'Cleared', tone: 'success' },
-    }));
-
-  const transactions = [...ledgerTxns, ...invoiceTxns]
+  const transactions = ledgerTxns
     .sort((a, b) => (b._sortAt || 0) - (a._sortAt || 0))
     .slice(0, 15)
     .map(({ _sortAt: _ignored, ...rest }) => rest);
@@ -329,11 +323,14 @@ function filterAccountsOverview<T extends AccountsOverviewShape>(overview: T, re
 
 crmAccountsRouter.get('/lookups', async (_req, res) => {
   try {
-    const [clientsFromModel, taxInvoiceBuyers, creditNoteBuyers, debitNoteBuyers] = await Promise.all([
+    const [clientsFromModel, taxInvoiceBuyers, creditNoteBuyers, debitNoteBuyers, taxInvoices, invoices, ledger] = await Promise.all([
       ClientModel.find({ isDeleted: { $ne: true } }).select('name').lean(),
       TaxInvoiceModel.find({ isDeleted: { $ne: true } }).distinct('buyer.name').lean(),
       CreditNoteModel.find({ isDeleted: { $ne: true } }).distinct('buyer.name').lean(),
       DebitNoteModel.find({ isDeleted: { $ne: true } }).distinct('buyer.name').lean(),
+      TaxInvoiceModel.find({ isDeleted: { $ne: true }, status: { $nin: ['Draft', 'Cancelled'] } }).lean(),
+      InvoiceModel.find({ status: { $nin: ['draft', 'cancelled'] } }).lean() as any,
+      getStoredAccountsLedger(),
     ]);
 
     const clientNames = new Set<string>();
@@ -341,12 +338,33 @@ crmAccountsRouter.get('/lookups', async (_req, res) => {
     for (const n of taxInvoiceBuyers) if (n?.trim()) clientNames.add(n.trim());
     for (const n of creditNoteBuyers) if (n?.trim()) clientNames.add(n.trim());
     for (const n of debitNoteBuyers) if (n?.trim()) clientNames.add(n.trim());
+    for (const invoice of invoices) if (invoice.billingAddress?.name?.trim()) clientNames.add(invoice.billingAddress.name.trim());
+
+    const openInvoices: Array<{ id: string; client: string; total: number; paidBefore: number }> = [];
+    for (const invoice of taxInvoices) {
+      const id = String(invoice.invoiceNo || invoice.code || '').trim();
+      const total = Number(invoice.grandTotal) || 0;
+      const references = [String(invoice.invoiceNo || ''), String(invoice.code || '')];
+      const historyPaid = ledger.receipts.filter((receipt) => receipt.status !== 'Draft').reduce((sum, receipt) =>
+        sum + (receipt.allocations || []).reduce((amount: number, allocation: any) =>
+          references.includes(String(allocation?.invoiceId || '').trim()) ? amount + (Number(allocation.allocate) || 0) : amount, 0), 0);
+      const recordedPaid = Number(invoice.paymentReceived) || 0;
+      const paidBefore = Math.min(total, invoice.status === 'Paid' && recordedPaid === 0 ? total : Math.max(recordedPaid, historyPaid));
+      if (id && total > paidBefore) openInvoices.push({ id, client: invoice.buyer?.name || invoice.buyer?.company || 'Unknown', total, paidBefore });
+    }
+    for (const invoice of invoices) {
+      const id = String(invoice.invoiceNumber || '').trim();
+      const client = String(invoice.billingAddress?.name || '').trim();
+      const total = Number(invoice.totalAmount) || 0;
+      const paidBefore = Math.min(total, Number(invoice.paymentReceived) || 0);
+      if (id && total > paidBefore) openInvoices.push({ id, client: client || 'Unknown', total, paidBefore });
+    }
 
     const clients = Array.from(clientNames).sort((a, b) => a.localeCompare(b));
 
     const lookups = {
       clients,
-      openInvoices: [],
+      openInvoices,
       bankAccounts: ['HDFC (ending 9876)', 'ICICI (ending 4410)', 'Cash (Petty Cash)'],
       vendors: ['WellnessComponents', 'Raj Traders', 'Urban MEP Solutions'],
     };

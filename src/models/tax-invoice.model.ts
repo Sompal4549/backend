@@ -23,6 +23,7 @@ export interface ITaxInvoice extends Document {
   code: string;
   invoiceNo: string;
   invoiceDate: string;
+  dueDate: string;
   poNo: string;
   deliveryChallanNo: string;
   supplyDate: string;
@@ -63,6 +64,7 @@ export interface ITaxInvoice extends Document {
   productionOrderId?: Types.ObjectId | null;
   jobOrderId?: Types.ObjectId | null;
   estimateId?: Types.ObjectId | null;
+  proformaInvoiceId?: Types.ObjectId | null;
   items: ITaxInvoiceItem[];
   hsnSummary: any[];
   subTotal: number;
@@ -76,6 +78,7 @@ export interface ITaxInvoice extends Document {
   igstAmount: number;
   roundOff: number;
   grandTotal: number;
+  paymentReceived: number;
   amountInWords: string;
   bankDetails: {
     name: string;
@@ -123,6 +126,7 @@ const taxInvoiceSchema = new Schema<ITaxInvoice>(
     code: { type: String, unique: true, trim: true },
     invoiceNo: { type: String, unique: true, trim: true },
     invoiceDate: { type: String, default: '', trim: true },
+    dueDate: { type: String, default: '', trim: true },
     poNo: { type: String, default: '', trim: true },
     deliveryChallanNo: { type: String, default: '', trim: true },
     supplyDate: { type: String, default: '', trim: true },
@@ -163,6 +167,7 @@ const taxInvoiceSchema = new Schema<ITaxInvoice>(
     productionOrderId: { type: Schema.Types.ObjectId, ref: 'ProductionOrder', default: null },
     jobOrderId: { type: Schema.Types.ObjectId, ref: 'JobOrder', default: null },
     estimateId: { type: Schema.Types.ObjectId, ref: 'Estimate', default: null },
+    proformaInvoiceId: { type: Schema.Types.ObjectId, ref: 'CrmProformaInvoice', default: null },
     items: [invoiceItemSchema],
     hsnSummary: { type: [Schema.Types.Mixed] as any, default: [] },
     subTotal: { type: Number, default: 0 },
@@ -176,6 +181,7 @@ const taxInvoiceSchema = new Schema<ITaxInvoice>(
     igstAmount: { type: Number, default: 0 },
     roundOff: { type: Number, default: 0 },
     grandTotal: { type: Number, default: 0 },
+    paymentReceived: { type: Number, default: 0, min: 0 },
     amountInWords: { type: String, default: '', trim: true },
     bankDetails: {
       name: { type: String, default: 'Kotak Mahindra Bank', trim: true },

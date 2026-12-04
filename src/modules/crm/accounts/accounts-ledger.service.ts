@@ -170,6 +170,71 @@ export async function recordCustomerReceipt(intent: string, payload: Record<stri
   const amount = Math.max(0, Number(payload.amount) || 0);
   const client = String(payload.client || '').trim();
   const status = intent === 'draft' ? 'Draft' : 'Cleared';
+  const allocations = Array.isArray(payload.allocations) ? payload.allocations : [];
+  const priorReceipt = await findStoredRecord('accounts.receipts', id);
+  if (intent !== 'draft' && priorReceipt && priorReceipt.status !== 'Draft') return priorReceipt;
+
+  if (intent !== 'draft') {
+    if (amount <= 0) throw new Error('Receipt amount must be greater than zero');
+    const allocationTotal = allocations.reduce((sum: number, allocation: any) => sum + Math.max(0, Number(allocation?.allocate) || 0), 0);
+    if (allocationTotal > amount) throw new Error('Total invoice allocations cannot exceed the receipt amount');
+
+    const existingReceipts = (await getStoredAccountsLedger()).receipts.filter((receipt) => receipt.status !== 'Draft');
+    const allocatedBefore = (references: string[]) =>
+      existingReceipts.reduce((sum, receipt) => {
+        const matchingAmount = (receipt.allocations || []).reduce((total: number, allocation: any) =>
+          references.includes(String(allocation?.invoiceId || '').trim())
+            ? total + Math.max(0, Number(allocation?.allocate) || 0)
+            : total, 0);
+        return sum + matchingAmount;
+      }, 0);
+
+    const resolved: Array<{ invoice: any; type: 'legacy' | 'tax'; allocate: number; paidBefore: number; total: number }> = [];
+    for (const allocation of allocations) {
+      const invoiceRef = String(allocation?.invoiceId || '').trim();
+      const allocate = Math.max(0, Number(allocation?.allocate) || 0);
+      if (!invoiceRef || allocate <= 0) continue;
+      const legacy = await InvoiceModel.findOne({ invoiceNumber: invoiceRef });
+      if (legacy) {
+        const total = Number(legacy.totalAmount) || 0;
+        const paidBefore = Math.max(Number(legacy.paymentReceived) || 0, allocatedBefore([invoiceRef]));
+        const invoiceClient = String(legacy.billingAddress?.name || '').trim();
+        if (client && invoiceClient && invoiceClient.toLowerCase() !== client.toLowerCase()) {
+          throw new Error(`Invoice ${invoiceRef} does not belong to ${client}`);
+        }
+        if (allocate > Math.max(0, total - paidBefore)) throw new Error(`Allocation exceeds the balance on invoice ${invoiceRef}`);
+        resolved.push({ invoice: legacy, type: 'legacy', allocate, paidBefore, total });
+        continue;
+      }
+
+      const taxInvoice = await TaxInvoiceModel.findOne({ $or: [{ code: invoiceRef }, { invoiceNo: invoiceRef }] });
+      if (!taxInvoice || ['Draft', 'Cancelled'].includes(taxInvoice.status)) throw new Error(`Open invoice ${invoiceRef} was not found`);
+      const references = [taxInvoice.invoiceNo, taxInvoice.code].filter(Boolean);
+      const historyPaid = allocatedBefore(references);
+      const total = Number(taxInvoice.grandTotal) || 0;
+      const recordedPaid = Number(taxInvoice.paymentReceived) || 0;
+      const paidBefore = taxInvoice.status === 'Paid' && recordedPaid === 0 ? total : Math.max(recordedPaid, historyPaid);
+      const invoiceClient = String(taxInvoice.buyer?.name || taxInvoice.buyer?.company || '').trim();
+      if (client && invoiceClient && invoiceClient.toLowerCase() !== client.toLowerCase()) {
+        throw new Error(`Invoice ${invoiceRef} does not belong to ${client}`);
+      }
+      if (allocate > Math.max(0, total - paidBefore)) throw new Error(`Allocation exceeds the balance on invoice ${invoiceRef}`);
+      resolved.push({ invoice: taxInvoice, type: 'tax', allocate, paidBefore, total });
+    }
+
+    for (const entry of resolved) {
+      const nextReceived = entry.paidBefore + entry.allocate;
+      if (entry.type === 'legacy') {
+        entry.invoice.paymentReceived = nextReceived;
+        entry.invoice.paymentDate = new Date();
+        entry.invoice.status = nextReceived >= entry.total ? 'paid' : 'partial';
+      } else {
+        entry.invoice.paymentReceived = nextReceived;
+        entry.invoice.status = nextReceived >= entry.total ? 'Paid' : 'Partially Paid';
+      }
+      await entry.invoice.save();
+    }
+  }
 
   const record = {
     id,
@@ -179,37 +244,12 @@ export async function recordCustomerReceipt(intent: string, payload: Record<stri
     method: String(payload.method || 'NEFT'),
     bankAccount: String(payload.bankAccount || 'HDFC (ending 9876)'),
     reference: String(payload.reference || ''),
-    allocations: Array.isArray(payload.allocations) ? payload.allocations : [],
+    allocations,
     notes: String(payload.notes || ''),
     status,
   };
 
   await upsertListRecord('accounts.receipts', record);
-
-  if (intent !== 'draft' && Array.isArray(payload.allocations)) {
-    for (const alloc of payload.allocations) {
-      const invRef = String(alloc?.invoiceId || '').trim();
-      const allocAmt = Math.max(0, Number(alloc?.allocate) || 0);
-      if (!invRef || allocAmt <= 0) continue;
-
-      const inv = await InvoiceModel.findOne({ invoiceNumber: invRef });
-      if (inv) {
-        const nextReceived = (inv.paymentReceived || 0) + allocAmt;
-        inv.paymentReceived = nextReceived;
-        inv.paymentDate = new Date();
-        inv.status = nextReceived >= (inv.totalAmount || 0) ? 'paid' : 'partial';
-        await inv.save();
-        continue;
-      }
-
-      const taxInv = await TaxInvoiceModel.findOne({ $or: [{ code: invRef }, { invoiceNo: invRef }] });
-      if (taxInv) {
-        taxInv.status = allocAmt >= (taxInv.grandTotal || 0) ? 'Paid' : 'Partially Paid';
-        await taxInv.save();
-      }
-    }
-  }
-
   return record;
 }
 

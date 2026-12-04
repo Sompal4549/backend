@@ -49,6 +49,8 @@ export interface IProformaInvoice extends Document {
   };
   client?: mongoose.Types.ObjectId | null;
   site?: mongoose.Types.ObjectId | null;
+  sourceOrderId?: string;
+  sourceEstimateId?: string;
   items: IProformaItem[];
   subTotal: number;
   discountTotal: number;
@@ -134,6 +136,8 @@ const proformaInvoiceSchema = new Schema<IProformaInvoice>(
     },
     client: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     site: { type: Schema.Types.ObjectId, default: null },
+    sourceOrderId: { type: String, default: '', trim: true },
+    sourceEstimateId: { type: String, default: '', trim: true },
     items: [proformaItemSchema],
     subTotal: { type: Number, default: 0 },
     discountTotal: { type: Number, default: 0 },

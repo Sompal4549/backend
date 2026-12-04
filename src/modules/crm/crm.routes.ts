@@ -5,6 +5,7 @@ import { authMiddleware } from '../../middlewares/auth.middleware';
 import { crmAccessMiddleware } from '../../middlewares/crm-access.middleware';
 import { validateFormData } from './forms/form-validation';
 import { CrmRecord } from '../../models/crm-record.model';
+import { CampaignModel } from '../../models/campaign.model';
 
 import { crmAuthRouter } from './auth/auth.routes';
 import { crmMeRouter } from './auth/me.routes';
@@ -23,7 +24,8 @@ import { crmClientsRouter } from './clients/clients.routes';
 import { getClientsOverview } from './clients/clients.controller';
 
 import { crmAccountsRouter } from './accounts/accounts.routes';
-import { crmProformaInvoiceRouter, crmCreditNoteRouter } from './billing/billing.routes';
+import { crmProformaInvoiceRouter } from './billing/billing.routes';
+import { crmCreditNotesRouter } from './accounts/credit-notes.routes';
 import { crmTaxInvoiceRouter } from './accounts/tax-invoice.routes';
 import { crmDeliveryChallanRouter } from './accounts/delivery-challan.routes';
 import { crmDebitNotesRouter } from './accounts/debit-notes.routes';
@@ -211,7 +213,7 @@ crmRouter.use('/clients', crmClientsRouter);
 crmRouter.use('/accounts', crmAccountsRouter);
 crmRouter.use('/tax-invoices', crmTaxInvoiceRouter);
 crmRouter.use('/proforma-invoices', crmProformaInvoiceRouter);
-crmRouter.use('/credit-notes', crmCreditNoteRouter);
+crmRouter.use('/credit-notes', crmCreditNotesRouter);
 crmRouter.use('/debit-notes', crmDebitNotesRouter);
 crmRouter.use('/delivery-challans', crmDeliveryChallanRouter);
 crmRouter.use('/job-orders', crmJobOrderRouter);
@@ -644,7 +646,17 @@ crmRouter.get('/calendar/work', async (_req, res) => {
   }
   return successResponse(res, workCalendarData, 'Work calendar retrieved');
 });
-crmRouter.get('/calendar/service', (_req, res) => successResponse(res, serviceCalendarData, 'Service calendar retrieved'));
+crmRouter.get('/calendar/service', async (_req, res) => {
+  try {
+    const existing = await CrmRecord.findOne({ key: 'calendar.service' });
+    if (existing && Array.isArray(existing.data) && existing.data.length > 0) {
+      return successResponse(res, existing.data, 'Service calendar retrieved from database');
+    }
+  } catch (err: any) {
+    console.warn('[CRM Calendar] Error querying service calendar from DB:', err?.message);
+  }
+  return successResponse(res, serviceCalendarData, 'Service calendar retrieved');
+});
 crmRouter.get('/reports/catalog', async (_req, res) => {
   try {
     const { pathToFileURL } = await import('node:url');
@@ -822,10 +834,46 @@ const templateDraft = {
   ],
 };
 
-crmRouter.get('/campaigns/new', (_req, res) => successResponse(res, campaignDraft, 'New campaign draft'));
-crmRouter.get('/campaigns/:code', (req, res) => successResponse(res, { ...campaignDraft, code: req.params.code }, 'Campaign retrieved'));
-crmRouter.get('/templates/new', (_req, res) => successResponse(res, templateDraft, 'New template draft'));
-crmRouter.get('/templates/:id', (req, res) => successResponse(res, { ...templateDraft, id: req.params.id }, 'Template retrieved'));
+crmRouter.get('/campaigns/new', async (_req, res) => {
+  try {
+    const latest: any = await CampaignModel.findOne({ isDeleted: { $ne: true } }).sort({ createdAt: -1 }).lean();
+    if (latest) {
+      return successResponse(res, { ...latest, code: latest.id }, 'Campaign draft retrieved');
+    }
+  } catch (err: any) {
+    console.warn('[CRM Campaigns] Error fetching latest campaign:', err?.message);
+  }
+  return successResponse(res, campaignDraft, 'New campaign draft');
+});
+
+crmRouter.get('/campaigns/:code', async (req, res) => {
+  try {
+    const campaign: any = await CampaignModel.findOne({ $or: [{ id: req.params.code }, { code: req.params.code }], isDeleted: { $ne: true } }).lean();
+    if (campaign) {
+      return successResponse(res, { ...campaign, code: campaign.id }, 'Campaign retrieved');
+    }
+  } catch (err: any) {
+    console.warn('[CRM Campaigns] Error fetching campaign:', err?.message);
+  }
+  return successResponse(res, { ...campaignDraft, code: req.params.code }, 'Campaign retrieved');
+});
+
+crmRouter.get('/templates/new', (_req, res) => {
+  successResponse(res, templateDraft, 'New template draft');
+});
+
+crmRouter.get('/templates/:id', async (req, res) => {
+  try {
+    const existing = await CrmRecord.findOne({ key: 'marketing.templates' }).lean<any>();
+    const map = existing?.data;
+    if (map && map[req.params.id]) {
+      return successResponse(res, map[req.params.id], 'Template retrieved');
+    }
+  } catch (err: any) {
+    console.warn('[CRM Templates] Error fetching template:', err?.message);
+  }
+  return successResponse(res, { ...templateDraft, id: req.params.id }, 'Template retrieved');
+});
 
 // Topbar:
 const mockApprovals = {
