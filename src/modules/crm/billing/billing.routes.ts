@@ -32,6 +32,13 @@ function createBillingRouter(config: BillingRouterConfig): Router {
   const router = Router();
   const { model, label, numberField, codePrefix, numberSegment, searchFields, clientNameField } = config;
 
+  function findDocByIdOrCode(id: string) {
+    if (isObjectId(id)) {
+      return model.findById(id);
+    }
+    return model.findOne({ $or: [{ code: id }, { [numberField]: id }] });
+  }
+
   router.get('/next-code', async (_req: Request, res: Response, next: NextFunction) => {
     try {
       const year = new Date().getFullYear();
@@ -138,9 +145,7 @@ function createBillingRouter(config: BillingRouterConfig): Router {
   router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { id } = req.params;
-      const doc = isObjectId(id)
-        ? await model.findById(id).lean()
-        : await model.findOne({ $or: [{ code: id }, { [numberField]: id }] }).lean();
+      const doc = await findDocByIdOrCode(id);
 
       if (!doc) {
         res.status(404).json({ success: false, message: `${label} not found` });
@@ -161,13 +166,13 @@ function createBillingRouter(config: BillingRouterConfig): Router {
         res.status(400).json({ success: false, message: taxIdError });
         return;
       }
-      const existing = await model.findById(id);
+      const existing = await findDocByIdOrCode(id);
       if (!existing) {
         res.status(404).json({ success: false, message: `${label} not found` });
         return;
       }
 
-      const updated = await model.findByIdAndUpdate(id, req.body, {
+      const updated = await model.findByIdAndUpdate(existing._id, req.body, {
         new: true,
         runValidators: true,
       });
@@ -185,13 +190,13 @@ function createBillingRouter(config: BillingRouterConfig): Router {
   router.delete('/:id', async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { id } = req.params;
-      const existing = await model.findById(id);
+      const existing = await findDocByIdOrCode(id);
       if (!existing) {
         res.status(404).json({ success: false, message: `${label} not found` });
         return;
       }
 
-      await model.findByIdAndDelete(id);
+      await model.findByIdAndDelete(existing._id);
       res.status(200).json({ success: true, message: `${label} deleted successfully` });
     } catch (error) {
       next(error);

@@ -56,6 +56,7 @@ export const crmAuthController = {
       return res.status(200).json({
         ok: true,
         token: result.accessToken,
+        twoFactorSetupRequired: result.twoFactorSetupRequired,
         user: {
           id: result.admin!.id,
           name: result.admin!.name,

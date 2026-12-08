@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import crypto from 'crypto';
 import { UserModel } from '../../../models/user.model';
 import { ProductModel } from '../../../models/product.model';
 import { CategoryModel } from '../../../models/category.model';
@@ -9,6 +10,60 @@ import { config } from '../../../config/app.config';
 import { verifyEmailTransport } from '../../../services/email.service';
 
 export const crmSettingsRouter = Router();
+
+function resolveSystemRole(adminRole?: string, crmRole?: string): 'superadmin' | 'admin' {
+  if (adminRole === 'superadmin' || crmRole === 'Super Admin') return 'superadmin';
+  return 'admin';
+}
+
+crmSettingsRouter.post('/users', async (req, res) => {
+  try {
+    const { name, email, mobile, department, designation, role, crmRole, adminRole, crmAccess, adminAccess, productAccess } = req.body || {};
+    if (!name || !email) {
+      return res.status(400).json({ success: false, message: 'Name and email are required' });
+    }
+    const existing = await UserModel.findOne({ email: email.toLowerCase().trim() });
+    if (existing) {
+      return res.status(409).json({ success: false, message: 'User with this email already exists' });
+    }
+    const resolvedCrmRole = crmRole || (typeof role === 'string' && role !== 'superadmin' && role !== 'admin' ? role : 'Super Admin');
+    const temporaryPassword = crypto.randomBytes(6).toString('hex') + 'A1!';
+    const user = await UserModel.create({
+      name,
+      email: email.toLowerCase().trim(),
+      phone: mobile || '',
+      department: department || 'Sales & Operations',
+      designation: designation || 'Sales Executive',
+      password: temporaryPassword,
+      role: resolveSystemRole(adminRole, resolvedCrmRole),
+      adminRole: adminRole || 'admin',
+      crmRole: resolvedCrmRole,
+      adminAccess: adminAccess !== undefined ? Boolean(adminAccess) : true,
+      crmAccess: crmAccess !== undefined ? Boolean(crmAccess) : true,
+      productAccess: productAccess || (crmAccess && adminAccess ? 'both' : crmAccess === false ? 'admin' : 'crm'),
+      emailVerified: true,
+      phoneVerified: true,
+    });
+    return successResponse(
+      res,
+      {
+        id: user._id.toString(),
+        name: user.name,
+        email: user.email,
+        temporaryPassword,
+        crmRole: user.crmRole,
+        adminRole: user.adminRole,
+        productAccess: user.productAccess,
+        crmAccess: user.crmAccess,
+        adminAccess: user.adminAccess,
+      },
+      'User created'
+    );
+  } catch (err: any) {
+    console.warn('[CRM Settings] User creation failed:', err?.message);
+    return res.status(500).json({ success: false, message: err?.message || 'Failed to create user' });
+  }
+});
 
 crmSettingsRouter.get('/users', async (_req, res) => {
   try {
@@ -567,9 +622,53 @@ crmSettingsRouter.put('/:section', async (req, res) => {
         if (body.adminAccess !== undefined) updateData.adminAccess = Boolean(body.adminAccess);
         if (body.productAccess !== undefined) updateData.productAccess = body.productAccess;
         await UserModel.findByIdAndUpdate(userId, { $set: updateData });
+      } else {
+        const { name, email, mobile, department, designation, role, crmRole, adminRole, crmAccess, adminAccess, productAccess } = body;
+        if (!name || !email) {
+          return res.status(400).json({ success: false, message: 'Name and email are required' });
+        }
+        const existing = await UserModel.findOne({ email: email.toLowerCase().trim() });
+        if (existing) {
+          return res.status(409).json({ success: false, message: 'User with this email already exists' });
+        }
+        const resolvedCrmRole = crmRole || (typeof role === 'string' && role !== 'superadmin' && role !== 'admin' ? role : 'Super Admin');
+        const temporaryPassword = crypto.randomBytes(6).toString('hex') + 'A1!';
+        const user = await UserModel.create({
+          name,
+          email: email.toLowerCase().trim(),
+          phone: mobile || '',
+          department: department || 'Sales & Operations',
+          designation: designation || 'Sales Executive',
+          password: temporaryPassword,
+          role: resolveSystemRole(adminRole, resolvedCrmRole),
+          adminRole: adminRole || 'admin',
+          crmRole: resolvedCrmRole,
+          adminAccess: adminAccess !== undefined ? Boolean(adminAccess) : true,
+          crmAccess: crmAccess !== undefined ? Boolean(crmAccess) : true,
+          productAccess: productAccess || (crmAccess && adminAccess ? 'both' : crmAccess === false ? 'admin' : 'crm'),
+          emailVerified: true,
+          phoneVerified: true,
+        });
+        return successResponse(
+          res,
+          {
+            id: user._id.toString(),
+            name: user.name,
+            email: user.email,
+            temporaryPassword,
+            crmRole: user.crmRole,
+            adminRole: user.adminRole,
+            productAccess: user.productAccess,
+            crmAccess: user.crmAccess,
+            adminAccess: user.adminAccess,
+          },
+          'User created'
+        );
       }
     } catch (err: any) {
-      console.warn('[CRM Settings] User update failed:', err?.message);
+      console.warn('[CRM Settings] User operation failed:', err?.message);
+      const status = err?.statusCode || (err?.name === 'ValidationError' ? 400 : 500);
+      return res.status(status).json({ success: false, message: err?.message || 'Failed to save user' });
     }
   }
 

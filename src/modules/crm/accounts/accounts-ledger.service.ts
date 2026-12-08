@@ -137,7 +137,7 @@ export async function persistWorkflowInvoice(intent: string, invoicePayload: Rec
     { upsert: true, new: true },
   );
 
-  const sourceMatch = String(invoicePayload.source || '').match(/SO-\d{4}-\d+/i);
+  const sourceMatch = String(invoicePayload.source || invoicePayload.salesOrderId || '').match(/SO-\d{4}-\d+/i);
   if (sourceMatch) {
     const orderId = sourceMatch[0].toUpperCase();
     const orderDoc = await SalesOrderModel.findOne({ id: orderId, isDeleted: { $ne: true } });
@@ -189,11 +189,16 @@ export async function recordCustomerReceipt(intent: string, payload: Record<stri
         return sum + matchingAmount;
       }, 0);
 
-    const resolved: Array<{ invoice: any; type: 'legacy' | 'tax'; allocate: number; paidBefore: number; total: number }> = [];
+    const allocationsByInvoice = new Map<string, number>();
     for (const allocation of allocations) {
       const invoiceRef = String(allocation?.invoiceId || '').trim();
       const allocate = Math.max(0, Number(allocation?.allocate) || 0);
       if (!invoiceRef || allocate <= 0) continue;
+      allocationsByInvoice.set(invoiceRef, (allocationsByInvoice.get(invoiceRef) || 0) + allocate);
+    }
+
+    const resolved: Array<{ invoice: any; type: 'legacy' | 'tax'; allocate: number; paidBefore: number; total: number }> = [];
+    for (const [invoiceRef, allocate] of allocationsByInvoice) {
       const legacy = await InvoiceModel.findOne({ invoiceNumber: invoiceRef });
       if (legacy) {
         const total = Number(legacy.totalAmount) || 0;

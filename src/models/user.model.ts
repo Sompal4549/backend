@@ -21,6 +21,8 @@ export interface IUser {
   loginAttempts?: number;
   lockUntil?: Date;
   employeeId?: string;
+  department?: string;
+  designation?: string;
   adminAccess?: boolean;
   adminRole?: string;
   crmAccess?: boolean;
@@ -55,6 +57,8 @@ const userSchema = new Schema<IUser>(
     loginAttempts: { type: Number, default: 0 },
     lockUntil: { type: Date },
     employeeId: { type: String, trim: true, sparse: true },
+    department: { type: String, trim: true },
+    designation: { type: String, trim: true },
     adminAccess: { type: Boolean, default: false },
     adminRole: { type: String, enum: ['superadmin', 'admin', 'user'], default: 'admin' },
     crmAccess: { type: Boolean, default: false },

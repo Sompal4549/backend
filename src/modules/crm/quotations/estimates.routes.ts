@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { EstimateModel } from '../../../models/estimate.model';
 import { ClientModel } from '../../../models/client.model';
+import { LeadModel } from '../../../models/lead.model';
 import { successResponse, errorResponse } from '../../../utils/api-response';
 import { validateBillingPartyTaxIds } from '../../../utils/gst-validator';
 
@@ -39,7 +40,9 @@ async function validateEstimateClient(clientId: unknown) {
   if (!clientId) return null;
   if (!mongoose.isValidObjectId(clientId)) return 'A valid Client reference is required.';
   const client = await ClientModel.findOne({ _id: clientId, isDeleted: { $ne: true } }).select('_id');
-  return client ? null : 'Client not found.';
+  if (client) return null;
+  const lead = await LeadModel.findOne({ _id: clientId, isDeleted: { $ne: true } }).select('_id');
+  return lead ? null : 'Client not found.';
 }
 
 // GET /api/v1/crm/estimates/next-code

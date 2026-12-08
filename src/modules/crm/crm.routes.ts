@@ -1197,6 +1197,7 @@ crmRouter.get('/lookups', async (_req, res) => {
       'project-types', 'project-stages', 'production-workshops', 'production-operations', 'task-priorities', 'task-statuses', 'warehouses',
       'purchase-departments', 'stock-issue-reasons', 'stock-adjustment-reasons', 'departments', 'leave-categories',
       'service-types', 'service-categories', 'job-order-approval-statuses',
+      'branches', 'office-request-categories', 'gst-rates', 'estimate-statuses',
     ];
     await ensureDropdownDefaults(configurableKeys);
     const configurableOptions = await DropdownOptionModel.find({ list: { $in: configurableKeys }, isActive: true })

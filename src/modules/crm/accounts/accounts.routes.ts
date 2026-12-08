@@ -68,8 +68,9 @@ async function getAccountsOverview() {
     const outstanding = Math.max(0, grandTotal - received);
     const dueDate = new Date(ti.dueDate || defaultDueDate(ti.invoiceDate, ti.createdAt));
     let status: ReceivableRow['status'] = { label: 'Paid', tone: 'success' };
-    if (ti.status === 'Overdue' || (outstanding > 0 && dueDate < now)) status = { label: 'Overdue', tone: 'danger' };
-    else if (ti.status === 'Partially Paid' || (received > 0 && outstanding > 0)) status = { label: 'Part paid', tone: 'warning' };
+    if (outstanding > 0 && (ti.status === 'Overdue' || dueDate < now)) status = { label: 'Overdue', tone: 'danger' };
+    else if (outstanding > 0 && (ti.status === 'Partially Paid' || received > 0)) status = { label: 'Part paid', tone: 'warning' };
+    else if (outstanding > 0) status = { label: 'Outstanding', tone: 'accent' };
     allReceivables.push({
       invoice: ti.invoiceNo || ti.code,
       client,
@@ -305,7 +306,8 @@ function filterAccountsOverview<T extends AccountsOverviewShape>(overview: T, re
 
   const receivables = overview.receivables.filter((row) => {
     if (!textMatch(q, row.invoice, row.client)) return false;
-    if (!optionMatch(row.status.label, q.status)) return false;
+    if (q.status === 'Outstanding' && !['Outstanding', 'Overdue'].includes(row.status.label)) return false;
+    if (q.status && q.status !== 'Outstanding' && !optionMatch(row.status.label, q.status)) return false;
     if (q.due === 'Overdue') return isOverdue(row.dueDate) && row.status.label !== 'Paid';
     if (q.due && !/^all\b/i.test(q.due)) return inPeriod(row.dueDate, q.due);
     return true;
