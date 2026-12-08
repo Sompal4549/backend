@@ -6,20 +6,6 @@ const startServer = async (): Promise<void> => {
   checkEnvironment();
   await connectDatabase();
 
-  try {
-    const { startKnowledgeSchedule } = await import('./services/chatbot-knowledge.service');
-    startKnowledgeSchedule();
-  } catch (err: any) {
-    console.warn('[chatbot-knowledge] schedule init warning:', err.message);
-  }
-
-  try {
-    const { startLearningSchedule } = await import('./services/chatbot-learn.service');
-    startLearningSchedule();
-  } catch (err: any) {
-    console.warn('[chatbot-learn] schedule init warning:', err.message);
-  }
-
   if (process.env.INFRASTRUCTURE_ENABLED === 'true') {
     const { initInfrastructure } = await import('./modules/infrastructure/infra.init');
     await initInfrastructure().catch((err) => {
@@ -31,6 +17,10 @@ const startServer = async (): Promise<void> => {
   const server = app.listen(config.port, '0.0.0.0', () => {
     console.log(`Server is running on http://localhost:${config.port}`);
   });
+
+  // AI Chatbot (Saumya) and AI Calling, from Moksha Voyage: background jobs and the voice-call WebSockets
+  const { startVoyage } = await import('./voyage');
+  await startVoyage(server).catch((err: Error) => console.warn('[voyage] start warning:', err.message));
 
   server.on('error', (err: any) => {
     if (err.code === 'EADDRINUSE') {

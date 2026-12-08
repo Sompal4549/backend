@@ -1,0 +1,216 @@
+import { PHONE, type LandingSeed } from "./types";
+
+const CALL_FOR_RATE = "Rate samay, doori aur shehar par nirbhar karta hai, isliye hum call par saaf, likhit quotation dete hain.";
+
+export const SERVICE_PAGES: LandingSeed[] = [
+  {
+    key: "serviceFreezerBoxOnRent",
+    path: "/services/freezer-box-on-rent",
+    title: "Freezer Box on Rent",
+    lang: "en",
+    seo: {
+      metaTitle: "Freezer Box on Rent in Ghaziabad & Delhi NCR | Moksha Voyage",
+      metaDescription: `Freezer box delivered to your home or hall within hours, 24x7. Keeps the body safe till family arrives. Starting price on call: ${PHONE}.`,
+      metaKeywords:
+        "freezer box on rent Ghaziabad, dead body freezer box Delhi NCR, mortuary van with freezer, freezer box for funeral, body preservation at home, freezer box price, freezer box kiraye par, mritak sharir freezer box, shav freezer box",
+      h1Tag: "Freezer Box on Rent for Funeral in Ghaziabad & Delhi NCR",
+    },
+    eyebrow: "Freezer box on rent, 24x7",
+    intro: "Jab antim sanskar me der hoti hai, freezer box sharir ko surakshit rakhta hai. Moksha Voyage Ghaziabad aur Delhi NCR me ghar, hall ya mandir tak freezer box pahunchata hai.",
+    shortAnswer: `Agar antim sanskar me der hone wali hai, jaise rishtedaar bahar se aa rahe ho ya raat ho gayi ho, to freezer box lena chahiye. Isse sharir surakshit rehta hai. Ghaziabad me Moksha Voyage ghar ya hall par freezer box pahunchata hai. Starting price call par: ${PHONE}.`,
+    sections: [
+      [
+        "Freezer box kab lena chahiye?",
+        [
+          "- Rishtedaar videsh ya door ke shehar se aa rahe hain.",
+          "- Mrityu raat me hui hai aur ghat subah hi khulta hai.",
+          "- Pandit ji ke batae samay ya tithi tak rukna hai.",
+          "- Hospital ya kaagazi karyavahi me der ho rahi hai.",
+        ].join("\n"),
+      ],
+      [
+        "Freezer box kaise kaam karta hai?",
+        "Ye ek bijli se chalne wala box hai jo sharir ko lagatar thanda rakhta hai. Ise ghar, hall ya mandir ke paas rakha ja sakta hai. Bijli ki suvidha aur jagah ki jaankari pehle se dena madadgar hota hai. Hum delivery ke samay box ko saaf aur sahi chalte hue pahunchate hain.",
+      ],
+      [
+        "Booking ka tareeka",
+        [
+          `1. ${PHONE} par call karke apna pata aur zaroorat batayein.`,
+          "2. Hum kitne samay ke liye chahiye aur bijli ki suvidha puchte hain.",
+          "3. Delivery ka samay aur rate likhit me confirm hota hai.",
+          "4. Box aapke ghar ya hall tak pahunchaya jaata hai, aur kaam poora hone par hum use wapas le jaate hain.",
+        ].join("\n"),
+      ],
+      ["Rate kaise tay hota hai?", `${CALL_FOR_RATE} Hum transparent pricing par kaam karte hain, yaani har cheez alag likhi hui, koi chhipa hua charge nahi.`],
+      [
+        "Freezer box ke baad kya?",
+        "Freezer box ke baad hum antim sanskar ke liye hearse, pandit, samagri aur ghat ki vyavastha bhi karte hain, taaki sab kuch ek hi jagah se coordinate ho.",
+      ],
+    ],
+    tableTitle: "Freezer box lene se pehle puchne wali baatein",
+    table: [
+      "Sawal | Kyun zaroori hai",
+      "Kitne samay ke liye | Kiraya samay par nirbhar karta hai",
+      "Delivery aur pick-up | Doori aur samay se rate badal sakta hai",
+      "Bijli ki suvidha | Box chalane ke liye zaroori",
+      "Likhit rate | Baad me koi charge na jude",
+    ],
+    faqs: [
+      ["Dead body freezer box kab lena chahiye?", "Agar antim sanskar me der hone wali hai, jaise rishtedaar bahar se aa rahe ho ya raat ho gayi ho, to freezer box lena chahiye. Isse sharir surakshit rehta hai. Ghaziabad me Moksha Voyage ghar ya hall par freezer box pahunchata hai."],
+      ["Freezer box ka rate kya hai?", `Starting price call par bataya jaata hai, kyunki ye samay aur doori par nirbhar karta hai: ${PHONE}.`],
+      ["Kya freezer box ghar par rakh sakte hain?", "Haan, ghar, hall ya mandir ke paas, bijli ki suvidha ke saath."],
+      ["Kya freezer box raat me bhi milta hai?", "Haan, Ghaziabad aur Delhi NCR me 24x7 delivery uplabdh hai."],
+      ["Freezer box ke saath hearse bhi mil jaati hai?", "Haan, hearse, pandit aur ghat ki vyavastha bhi hum karte hain."],
+    ],
+    related: [
+      ["Freezer Box Kab Zaroori Hai (guide)", "/blog/freezer-box-kab-zaroori-hai"],
+      ["Hearse Van & Shav Vahan", "/services/hearse-van-shav-vahan"],
+      ["Mortuary & Preservation", "/services/mortuary-preservation"],
+      ["Cost Guide", "/cost-guide"],
+      ["Funeral Services Ghaziabad", "/funeral-services-ghaziabad"],
+    ],
+    areaServed: ["Ghaziabad", "Noida", "Delhi NCR"],
+  },
+  {
+    key: "serviceHearseVanShavVahan",
+    path: "/services/hearse-van-shav-vahan",
+    title: "Hearse Van & Shav Vahan",
+    lang: "en",
+    seo: {
+      metaTitle: "Shav Vahan & Hearse Van Booking, Ghaziabad | Moksha Voyage",
+      metaDescription: `Book a shav vahan or hearse van in Ghaziabad, Noida and Delhi NCR: home or hospital to ghat, 24x7, with a dignified, trained team. ${PHONE}.`,
+      metaKeywords: "shav vahan Ghaziabad, hearse van booking Ghaziabad, mukti rath, antim yatra vahan, shav vahan Delhi NCR, hearse van Noida, mritak sharir vahan, antim yatra gaadi",
+      h1Tag: "Shav Vahan & Hearse Van Booking in Ghaziabad & Delhi NCR",
+    },
+    eyebrow: "Shav vahan and hearse van, 24x7",
+    intro: "Antim yatra ke liye sammanpoorvak vahan zaroori hota hai. Hum hospital ya ghar se ghat tak shav vahan aur hearse van ki vyavastha karte hain, aur zarurat par doosre shehar tak bhi.",
+    shortAnswer: `Hearse van ya shav vahan book karne ke liye ${PHONE} par call karein aur pata, hospital ka naam aur ghat batayein. Hum 24x7 Ghaziabad, Noida aur Delhi NCR me vahan bhejte hain.`,
+    sections: [
+      [
+        "Kab hearse van ya shav vahan chahiye?",
+        [
+          "- Hospital se body ghar ya ghat tak le jaane ke liye",
+          "- Ghar se shamshan ghat tak antim yatra ke liye",
+          "- Ek shehar se doosre shehar ya home town tak",
+          "- Freezer box wale vahan ki zarurat ho to",
+        ].join("\n"),
+      ],
+      [
+        "Vahan ke vikalp",
+        "Zarurat ke hisaab se hearse van, ambulance ya freezer wala vahan chuna ja sakta hai. Kaun sa vahan sahi hai, ye doori, samay aur parivaar ki zaroorat par nirbhar karta hai, jo hum call par aapke saath tay karte hain.",
+      ],
+      [
+        "Booking ke liye ye jaankari dein",
+        [
+          "1. Kahan se vahan lena hai (pata ya hospital ka naam)",
+          "2. Kahan jaana hai (ghat ya doosra shehar)",
+          "3. Kitne log saath jaayenge",
+          "4. Samay (turant ya baad me)",
+        ].join("\n"),
+      ],
+      ["Kaagaz kya chahiye?", "Aam taur par hospital ka death summary ya medical certificate aur ID proof chahiye. Doosre shehar ke liye aur kaagaz lag sakte hain; hum sahi list batate hain."],
+      ["Rate kaise tay hota hai?", CALL_FOR_RATE],
+    ],
+    faqs: [
+      ["Shav vahan ka rate kitna hota hai?", `Rate doori, vahan aur samay par nirbhar karta hai. Likhit quotation ke liye call karein: ${PHONE}.`],
+      ["Kya hospital se seedha vahan bhej sakte hain?", "Haan, hum hospital se seedha vahan bhejte hain aur ghat tak le jaate hain."],
+      ["Kya doosre shehar tak body le ja sakte hain?", "Haan, Ghaziabad, Noida aur Delhi se home town tak. Kaagaz ki jaankari hum dete hain."],
+      ["Hearse van aur ambulance me kya fark hai?", "Hearse antim yatra ke liye bani hoti hai, ambulance me aam taur par medical suvidha hoti hai."],
+    ],
+    related: [
+      ["Body Transport Ke Liye NOC", "/blog/body-transport-ke-liye-noc-kab-chahiye"],
+      ["Freezer Box on Rent", "/services/freezer-box-on-rent"],
+      ["Transportation & Repatriation", "/services/transportation-and-repatriation"],
+      ["Funeral Services Ghaziabad", "/funeral-services-ghaziabad"],
+    ],
+    areaServed: ["Ghaziabad", "Noida", "Delhi NCR"],
+  },
+  {
+    key: "serviceAntimSanskarSamagri",
+    path: "/services/antim-sanskar-samagri",
+    title: "Antim Sanskar Samagri",
+    lang: "en",
+    seo: {
+      metaTitle: "Antim Sanskar Samagri List & Delivery | Moksha Voyage",
+      metaDescription: `Antim sanskar samagri list and delivery at home or ghat in Ghaziabad & Delhi NCR: ardhi, kafan, ghee, til, ganga jal and more. ${PHONE}.`,
+      metaKeywords: "antim sanskar samagri, antim sanskar samagri list, antim sanskar samagri Ghaziabad, cremation samagri, daah sanskar samagri, antim sanskar ke liye kya chahiye",
+      h1Tag: "Antim Sanskar Samagri: List & Delivery",
+    },
+    eyebrow: "Samagri for antim sanskar",
+    intro: "Antim sanskar me zaroori samagri ki list parivaar ki parampara ke hisaab se badalti hai. Hum pandit ji ki salah se samagri ek hi jagah se ghar ya ghat tak pahunchate hain.",
+    shortAnswer: `Antim sanskar ki samagri me aam taur par ardhi, kafan, ghee, til, jau, chandan, ganga jal aur tulsi hoti hai. Sahi list pandit ji parampara ke hisaab se batate hain. Hum samagri ghar ya ghat tak pahunchate hain: ${PHONE}.`,
+    sections: [
+      [
+        "Aam taur par kaun si samagri lagti hai?",
+        [
+          "- Ardhi (bamboo ki arthi) aur kafan (safed vastra)",
+          "- Ghee, til, jau aur chandan",
+          "- Kapoor, dhoop aur agarbatti",
+          "- Ganga jal, tulsi aur kusha",
+          "- Mitti ka ghada (kalash), mauli aur roli",
+          "- Phool aur mala",
+        ].join("\n"),
+      ],
+      ["List parampara par nirbhar karti hai", "Kuch cheezein sampradaya aur kshetra ke hisaab se alag ho sakti hain, isliye apne pandit ji ki list ko hi antim maanein. Hum unke saath coordinate karte hain."],
+      ["Samagri kahan pahunchti hai?", "Ghar par, ghat par ya kisi bhi jagah jahan antim sanskar ke liye taiyari ho rahi ho. Hum samay par pahunchte hain taaki parivaar ko kuch dhundhna na pade."],
+      ["Kya sath me pandit aur hearse bhi?", "Haan, hum samagri ke saath pandit, hearse aur ghat ki vyavastha bhi karte hain."],
+      ["Rate", CALL_FOR_RATE],
+    ],
+    faqs: [
+      ["Antim sanskar ki samagri me kya kya lagta hai?", "Aam taur par ardhi, kafan, ghee, til, jau, chandan, ganga jal aur tulsi. Sahi list pandit ji batate hain."],
+      ["Kya samagri ghat tak pahunchayi jaati hai?", "Haan, ghar ya ghat tak."],
+      ["Kya samagri ka rate pehle bata dete hain?", "Haan, call par saaf quotation milta hai."],
+      ["Kya samagri pandit ji laate hain?", "Hum pandit ji ke saath coordinate karke samagri arrange karte hain."],
+    ],
+    related: [
+      ["Antim Sanskar Vidhi Step by Step", "/blog/antim-sanskar-vidhi-step-by-step"],
+      ["Antim Sanskar & Cremation Services", "/services/cremation-antim-sanskar"],
+      ["Pandit for Last Rites", "/services/pandit-purohit-support"],
+      ["Cost Guide", "/cost-guide"],
+    ],
+    areaServed: ["Ghaziabad", "Noida", "Delhi NCR"],
+  },
+  {
+    key: "costGuide",
+    path: "/cost-guide",
+    title: "Cost Guide",
+    lang: "en",
+    seo: {
+      metaTitle: "Antim Sanskar Cost Guide, Delhi NCR | Moksha Voyage",
+      metaDescription: `Antim sanskar cost guide for Delhi NCR: cremation, freezer box, hearse and pandit costs, what decides them and how to get a clear quote. ${PHONE}.`,
+      metaKeywords: "antim sanskar cost Delhi NCR, cremation cost Delhi, freezer box rent price, hearse van charges, pandit for last rites cost, antim sanskar kharcha, funeral cost India",
+      h1Tag: "Antim Sanskar Cost Guide for Delhi NCR",
+    },
+    eyebrow: "Clear pricing, no surprises",
+    intro: "Antim sanskar ka kharcha ghat, vikalp aur zarurat par nirbhar karta hai. Is guide me hum batate hain ki kaun si cheezein kharche ko tay karti hain, taaki aap saaf, likhit quotation maang sakein.",
+    shortAnswer: `Kharcha cremation (lakdi ya electric), freezer box, hearse aur pandit par nirbhar karta hai. Exact rate ghat aur samay ke hisaab se badalte hain, isliye hum call par likhit, transparent quotation dete hain: ${PHONE}.`,
+    sections: [
+      ["Kharche ko kya tay karta hai?", "- Ghat ka chunav aur lakdi ya electric vikalp\n- Hearse ya ambulance aur doori\n- Freezer box ka samay\n- Pandit ji aur samagri\n- Asthi visarjan, terahvi aur bhoj ke vikalp"],
+      ["Transparent pricing ka matlab", "Har cheez alag likhi hui hoti hai: kya shaamil hai aur kya extra. Booking se pehle aap pura quotation dekh sakte hain, aur kuch bhi chhipa hua nahi hota."],
+      ["Quotation kaise milega?", `1. ${PHONE} par call karein.\n2. Apna ilaaka, zaroorat aur samay batayein.\n3. Hum likhit quotation bhejte hain.\n4. Aap tulna karke tay kar sakte hain.`],
+      ["Rate kyun nahi likhe?", "Kharcha ghat aur samay ke hisaab se alag hota hai, aur galat rate likhna parivaar ke saath anyay hoga. Isliye is page par rate ki jagah wo cheezein hain jinse rate tay hota hai. Rate team se confirm hone par yahan jode ja sakte hain."],
+    ],
+    tableTitle: "Kharche ke hisse",
+    table: [
+      "Seva | Kya shaamil hai | Rate",
+      "Cremation (lakdi ya electric) | Ghat ke charge, vidhi, samay | Call par saaf quotation",
+      "Freezer box | Delivery, kiraya, pick-up | Call par saaf quotation",
+      "Hearse van | Home ya hospital se ghat | Call par saaf quotation",
+      "Pandit ji aur samagri | Vidhi aur samagri | Call par saaf quotation",
+      "Asthi visarjan, terahvi | Pandit, vahan, bhoj | Call par saaf quotation",
+    ],
+    faqs: [
+      ["Antim sanskar ka kharcha kitna hota hai?", `Ye ghat, vikalp aur zarurat par nirbhar karta hai. Likhit quotation ke liye call karein: ${PHONE}.`],
+      ["Lakdi aur electric cremation me kharcha alag hota hai?", "Haan, ghat aur vikalp ke hisaab se alag ho sakta hai. Hum ghat se confirm karke batate hain."],
+      ["Kya koi chhipa hua charge hota hai?", "Moksha Voyage ke saath har cheez alag likhi hui quotation me hoti hai."],
+      ["Kya advance payment dena padta hai?", "Hum booking ke samay saaf bataate hain. Hamesha rasid lein."],
+    ],
+    related: [
+      ["Cremation Cost Delhi NCR (guide)", "/blog/cremation-cost-delhi-ncr-wood-vs-electric"],
+      ["Antim Sanskar Ka Kul Kharcha", "/blog/antim-sanskar-ka-kul-kharcha"],
+      ["Freezer Box on Rent", "/services/freezer-box-on-rent"],
+      ["UK to India Repatriation Cost", "/international/uk-to-india-repatriation-cost"],
+    ],
+    areaServed: ["Ghaziabad", "Noida", "Delhi NCR"],
+  },
+];

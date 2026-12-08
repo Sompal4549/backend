@@ -42,15 +42,12 @@ import { leadRouter } from './routes/lead.routes';
 import { dashboardRouter, enquiryListRouter } from './routes/dashboard.routes';
 import { solutionRouter } from './routes/solution.routes';
 import { invoiceRouter } from './routes/invoice.routes';
-import { chatbotRouter } from './routes/chatbot.routes';
 import { verifyRouter } from './routes/verify';
 import { verifyImageRouter } from './routes/verify-image.routes';
-import { adminChatsRouter } from './routes/admin-chats.routes';
 import { otpRouter } from './routes/otpRoutes';
 import { analyticsRouter } from './routes/analytics.routes';
 import { dropdownsRouter } from './routes/dropdowns.routes';
 import { settingsRouter } from './routes/settings.routes';
-import { chatbotManagerRouter } from './routes/chatbot-manager.routes';
 import { faqRouter } from './routes/faq.routes';
 import { casesRouter } from './routes/cases.routes';
 import { rolesRouter } from './routes/role.routes';
@@ -68,6 +65,7 @@ import { crmCreditNotesRouter } from './modules/crm/accounts/credit-notes.routes
 import { crmEstimatesRouter } from './modules/crm/quotations/estimates.routes';
 import { lazyInfraRouter } from './modules/infrastructure/infra.permissions';
 import { apiLimitsRouter } from './routes/api-limits.routes';
+import { mountVoyage } from './voyage';
 
 export const createApp = () => {
   const app = express();
@@ -155,7 +153,12 @@ export const createApp = () => {
     })
   );
 
-  app.use(compression());
+  // Streamed replies (the chatbot's text/event-stream) are left uncompressed so each chunk reaches the browser at once
+  app.use(
+    compression({
+      filter: (req, res) => !String(res.getHeader('Content-Type') ?? '').includes('text/event-stream') && compression.filter(req, res),
+    })
+  );
 
   // Infrastructure collector pushes are mounted before the global 50 MB parser: they carry their own 256 KB cap
   app.use(
@@ -188,6 +191,10 @@ export const createApp = () => {
   app.use('/uploads', allowCrossOrigin, express.static(path.join(process.cwd(), 'uploads')));
   app.use('/uploads', allowCrossOrigin, express.static(path.join(process.cwd(), 'src', 'uploads')));
   app.use('/uploads', allowCrossOrigin, express.static(path.join(process.cwd(), 'backend', 'uploads')));
+
+  // ─── AI Chatbot (Saumya), AI Calling, Message Templates — from Moksha Voyage (src/voyage) ───
+  // Mounted before the legacy numeric-ID rewrite below: their paths carry phone numbers and IPs, which must stay as sent
+  mountVoyage(app);
 
   /**
    * Middleware to handle legacy numeric ID mapping.
@@ -291,8 +298,6 @@ export const createApp = () => {
   mountRoute('/profile', profileRouter);
   mountRoute('/media', mediaRouter);
   mountRoute('/gallery', mediaRouter);
-  mountRoute('/admin/chatbot', chatbotManagerRouter);
-  mountRoute('/admin/chats', adminChatsRouter);
   mountRoute('/admin', adminRouter);
   mountRoute('/projects', projectRouter);
   mountRoute('/careers', careerRouter);
@@ -309,7 +314,6 @@ export const createApp = () => {
   mountRoute('/dashboard', dashboardRouter);
   mountRoute('/enquiries', enquiryListRouter);
   mountRoute('/contact-enquiry', enquiryListRouter);
-  mountRoute('/chatbot', chatbotRouter);
   mountRoute('/verify', verifyRouter);
   mountRoute('/verify-image', verifyImageRouter);
   mountRoute('/otp', otpRouter);

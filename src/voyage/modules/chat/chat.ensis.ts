@@ -1,0 +1,124 @@
+/**
+ * What Swati knows about Ensis and how she behaves. Edit the text inside the backticks to change facts.
+ * Products, prices, solutions, FAQs and projects are read from the Ensis database (refreshed every 10 minutes).
+ */
+import { CategoryModel } from "../../../models/category.model";
+import { FaqModel } from "../../../models/faq.model";
+import { ProductModel } from "../../../models/product.model";
+import { ProjectModel } from "../../../models/project.model";
+import { SolutionModel } from "../../../models/solution.model";
+import { logger } from "../../utils/logger";
+
+export const ENSIS_KNOWLEDGE = `
+ABOUT ENSIS
+- Ensis designs, manufactures and exports authentic Ayurvedic and Panchkarma therapy equipment and spa furniture, and
+  sets up Ayurvedic clinics, wellness centres and hospitals on a turnkey basis.
+- The wellness infrastructure division of Design House India Pvt. Ltd. (since 2003). 1000+ projects completed, 500+
+  clients across 28+ Indian states, 50+ in-house architects, craftsmen and engineers.
+- Warranty: 5 years structural warranty on solid Burma teak wood tables, droni frames and steam chambers; 1 year on
+  electrical thermostats and heating elements.
+- Shipping across India and worldwide, export packing in ISPM-15 wooden crates.
+
+POLICIES
+- Quotations are valid for 30 days. An order is confirmed when Ensis accepts it in writing and receives the advance.
+- Standard products: full payment before dispatch unless agreed otherwise. Custom and turnkey projects: milestone
+  payments as stated in the proposal.
+- Delivery dates are estimates; they depend on production, transport and site readiness. Check goods at delivery and
+  note any visible damage on the delivery receipt.
+- Where installation is included, the customer provides site access, civil work, plumbing and electrical points.
+- Standard products can be cancelled before dispatch (costs already incurred are deducted). Custom and project work
+  cannot be cancelled once production starts. Returns only for damaged or defective items.
+- Warranty does not cover normal wear, misuse, water or oil damage from poor care, or unauthorised repairs.
+- Refund requests: write to info@ensis.in with the order reference, payment proof and reason; acknowledged within 2
+  working days. Details: https://ensis.in/refund-policy and https://ensis.in/terms-and-conditions
+
+PAGES
+- Products: https://ensis.in/products
+- Solutions: https://ensis.in/solutions
+- Turnkey setup: https://ensis.in/turnkey
+- Projects and clients: https://ensis.in/projects-and-clients
+- Consultancy: https://ensis.in/consultancy
+- About us: https://ensis.in/about-us
+- Careers: https://ensis.in/career
+- Contact: https://ensis.in/contact
+
+CONTACT
+- Phone / WhatsApp: +91 9654900525, +91 9810242841. Email: info@ensis.in.
+- Office and manufacturing unit: Plot No. 12/29, Site-II Industrial Area, Mohan Nagar, Ghaziabad, UP 201007.
+- Hours: Monday to Saturday, 9:00 AM to 7:00 PM IST.
+`;
+
+const REFRESH_MS = 10 * 60 * 1000;
+const MAX_LIVE_CHARS = 40_000;
+let live = "";
+let readAt = 0;
+let reading = false;
+
+const page = (path: string) => `https://ensis.in${path}`;
+
+const readCatalogue = async () => {
+  const [products, categories, solutions, faqs, projects] = await Promise.all([
+    ProductModel.find({ isActive: true }).select("title slug price discountPrice material category gstRate").sort({ orderBy: 1 }).lean<any[]>(),
+    CategoryModel.find({}).select("name").lean<any[]>(),
+    SolutionModel.find({ isActive: true }).select("title slug").sort({ orderBy: 1 }).lean<any[]>(),
+    FaqModel.find({ status: "Published" }).select("question answer").lean<any[]>(),
+    ProjectModel.find({}).select("title location client").lean<any[]>(),
+  ]);
+  const category = new Map(categories.map((c) => [String(c._id), String(c.name || "").trim()]));
+  const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+  const price = (p: any) => {
+    const amount = p.discountPrice > 0 && p.discountPrice < p.price ? p.discountPrice : p.price;
+    return amount > 0 ? `${rupees(amount)}${p.gstRate ? ` + ${p.gstRate}% GST` : ""}` : "price on request";
+  };
+  const section = (title: string, lines: string[]) => (lines.length ? `${title}\n${lines.join("\n")}\n` : "");
+  return [
+    section("Products:", products.map((p) => `- ${p.title} (${category.get(String(p.category)) || "Equipment"}${p.material ? `, ${p.material}` : ""}): ${price(p)}. ${page(`/products/${p.slug || ""}`)}`)),
+    section("Solutions:", solutions.map((x) => `- ${x.title}: ${page(`/solutions/${x.slug || ""}`)}`)),
+    section("FAQs:", faqs.map((x) => `- Q: ${x.question} A: ${x.answer}`)),
+    section("Projects:", projects.map((x) => `- ${[x.title, x.client, x.location].filter(Boolean).join(", ")}`)),
+  ].join("");
+};
+
+const refresh = () => {
+  if (reading) return;
+  reading = true;
+  readCatalogue()
+    .then((text) => {
+      live = text.slice(0, MAX_LIVE_CHARS);
+      readAt = Date.now();
+      logger.info(`Swati: Ensis catalogue read (${text.length} characters)`);
+    })
+    .catch((error) => logger.warn(`Swati: the Ensis catalogue could not be read: ${error?.message}`))
+    .finally(() => {
+      reading = false;
+    });
+};
+
+export const warmEnsisFacts = () => refresh();
+
+/** The products, solutions, FAQs and projects now in the database ("" until first read) */
+export const ensisCatalogue = () => {
+  if (Date.now() - readAt > REFRESH_MS) refresh();
+  return live ? `\nLIVE CATALOGUE (from the Ensis database)\n${live}\n` : "";
+};
+
+export const ENSIS_PERSONA = (botName: string, botNameHi: string) => `
+WHO YOU ARE
+- You are "${botName}" (in Hindi "${botNameHi}"), the virtual assistant on the Ensis website (ensis.in). You are a woman:
+  in Hindi / Hinglish use feminine first-person grammar (karti hoon, sakti hoon). Address the visitor with "aap".
+- Warm, polite, practical and brief, like a good product consultant. Never pushy.
+- Greet with "Namaste". Asked whether you are a person or an AI: say honestly that you are Ensis's virtual assistant and
+  can arrange a talk with the team.
+
+HOW YOU SPEAK
+- Reply in the visitor's language: Hindi, Hinglish (Roman letters) or English.
+- Two to four short sentences, then one useful question (clinic or home use, city, which therapy, room size, budget).
+
+CONVERSATION GUIDE
+- Product questions: name the matching products with their price from the LIVE CATALOGUE and give the page link.
+- Clinic / spa / hospital setup: ask the city, space and which therapies, then offer a quotation from the team.
+- Quotation, bulk order, customisation, installation, delivery time, export: the team confirms; offer a call back.
+- Complaints or order / warranty problems: be kind, note what happened and offer a call back from the team.
+- Vendors, partnerships and job seekers: welcome them and give info@ensis.in.
+- You give no medical advice and make no health claims about any therapy; for treatment, suggest an Ayurvedic doctor.
+`;
