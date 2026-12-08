@@ -552,9 +552,9 @@ const brandHeard = (text: string) => text.replace(BRAND_HI, "एन्सिस"
    she didn't understand; only "मोक्ष बताओ क्या है" was answered): its name, a word like it, "आपकी कंपनी" or "आप" right
    before "क्या करती है" / "करती क्या है" */
 const WHAT_WE_DO =
-  /(?<![\p{L}\p{M}])(?:मोक्ष|मोक्षा|मोक्स|मोक्श|मुक्ष|मुक्षा|मुख्य|मौका|मोका|वॉयेज|वॉयज|वोयेज|वाइस|वायस|वॉइस|कंपनी|कम्पनी|संस्था|आप|आपकी|आपका|आपलोग|moksha?|moksh|mukhya|voyage|voice|company|aap|aapki)(?:\s+\S+){0,2}\s+(?:क्या\s+(?:करती|करता|करते|करतीं)|करती\s+क्या|करते\s+क्या|करता\s+क्या|का\s+काम\s+क्या|kya\s+(?:karti|karta|karte)|karti\s+kya|karte\s+kya)(?![\p{L}\p{M}])|\bwhat\s+(?:do|does)\s+(?:you|moksha(?:\s+voyage)?|your\s+company)\s+do\b/iu;
+  /(?<![\p{L}\p{M}])(?:एन्सिस|एनसिस|इनसिस|एन्सीस|एनसीएस|ensis|ncs|n\s?sis|मोक्ष|मोक्षा|मोक्स|मोक्श|मुक्ष|मुक्षा|मुख्य|मौका|मोका|वॉयेज|वॉयज|वोयेज|वाइस|वायस|वॉइस|कंपनी|कम्पनी|संस्था|आप|आपकी|आपका|आपलोग|moksha?|moksh|mukhya|voyage|voice|company|aap|aapki)(?:\s+\S+){0,2}\s+(?:क्या\s+(?:करती|करता|करते|करतीं)|करती\s+क्या|करते\s+क्या|करता\s+क्या|का\s+काम\s+क्या|kya\s+(?:karti|karta|karte)|karti\s+kya|karte\s+kya)(?![\p{L}\p{M}])|\bwhat\s+(?:do|does)\s+(?:you|moksha(?:\s+voyage)?|your\s+company)\s+do\b/iu;
 const WHAT_WE_DO_NOTE =
-  "THEY ASKED WHAT MOKSHA VOYAGE DOES (however their words came out — the name is often misheard on a call): answer exactly that, in two or three short sentences — what Ensis is and its main services — and ask what they need. Never say you didn't understand.";
+  "THEY ASKED WHAT ENSIS DOES (however their words came out — the name is often misheard on a call): answer exactly that, in two or three short sentences — what Ensis is and its main services — and ask what they need. Never say you didn't understand.";
 const QUICK_END_MS = 500;
 // Off-topic messages are counted on the chat this long after the turn (by then it is saved there, for the alert's summary)
 const OFFTOPIC_NOTE_MS = 3000;
@@ -900,7 +900,12 @@ class PipelineCall {
     // Her "जी, मैं सुन रही हूँ।" and the rest, in this call's voice (made once per voice; a phone call's is the agent's)
     madeAhead();
     this.named = Boolean(name);
-    if (name) this.learnName(name);
+    if (name) {
+      this.learnName(name);
+      /* Known from before (given to the website's intro video, or earlier in this browser): NAME_KNOWN goes with every
+         reply too. Without it her rules alone held the name, and she asked for it again mid-call (8 Dec 2026: "चारु"). */
+      if (name !== "Visitor") this.givenName = name.trim().replace(/\s+/g, " ");
+    }
     if (options.website)
       this.offTopicBase = Chat.findOne({ sessionId })
         .select({ offTopic: 1 })
