@@ -75,15 +75,8 @@ export const createApp = () => {
   // HTTP request logging
   app.use(morgan('tiny'));
 
-  // ─── Rate Limiting ──────────────────────────────────────────────────────────
-  // ─── Security Headers ───────────────────────────────────────────────────────
-  app.use(
-    helmet({
-      crossOriginResourcePolicy: false,
-      crossOriginEmbedderPolicy: false,
-    })
-  );
-
+  // CORS comes before the rate limiters: a 429 ("Too many attempts") must carry the CORS headers too, or the browser
+  // shows it as a CORS error instead of the message.
   // ─── CORS — only the Ensis website and admin (plus localhost while developing) ─
   // Requests without an Origin (server-side fetches, curl, webhooks) are not CORS requests.
   const allowedOrigins = new Set(config.corsOrigin);
@@ -118,6 +111,15 @@ export const createApp = () => {
       origin: (origin, callback) => callback(null, isAllowedOrigin(origin)),
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    })
+  );
+
+  // ─── Rate Limiting ──────────────────────────────────────────────────────────
+  // ─── Security Headers ───────────────────────────────────────────────────────
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: false,
+      crossOriginEmbedderPolicy: false,
     })
   );
 
