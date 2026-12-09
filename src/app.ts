@@ -5,7 +5,6 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import compression from 'compression';
 import path from 'path';
-import rateLimit from 'express-rate-limit';
 import { config } from './config/app.config';
 import './plugins/activity-log.plugin';
 import { authRouter } from './routes/auth.routes';
@@ -77,37 +76,6 @@ export const createApp = () => {
   app.use(morgan('tiny'));
 
   // ─── Rate Limiting ──────────────────────────────────────────────────────────
-  const limiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: config.env === 'development' ? 100000 : 10000,
-    standardHeaders: true,
-    legacyHeaders: false,
-    skip: (req) => {
-      const ip = req.ip || '';
-      return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
-    },
-  });
-  app.use(limiter);
-
-  // Login, password reset and OTP endpoints get a much tighter per-IP budget to stop
-  // OTP / password brute-forcing (refresh-token, /me and logout are not counted)
-  const SENSITIVE_AUTH_PATH =
-    /^\/api(\/v1)?\/(auth\/(login|register|verify-2fa|forgot-password|reset-password|email-otp|whatsapp-otp|send-|verify-)|admin\/(login|forgot-password|reset-password|verify-2fa)|otp\/|verify\/)/;
-  const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: config.env === 'development' ? 1000 : 5,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { success: false, message: 'Too many attempts. Please try again after some time.' },
-    skip: (req) => {
-      const ip = req.ip || '';
-      const isLocal = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
-      const isWhatsAppOtpSend = /^\/api(\/v1)?\/auth\/(whatsapp-otp\/send|send-phone-otp)$/.test(req.path);
-      return isLocal || isWhatsAppOtpSend || !SENSITIVE_AUTH_PATH.test(req.path);
-    },
-  });
-  app.use(authLimiter);
-
   // ─── Security Headers ───────────────────────────────────────────────────────
   app.use(
     helmet({
