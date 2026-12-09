@@ -546,7 +546,7 @@ const SENTENCE_DONE = /[.?!।]["”')]*\s*$/u;
    Swati reads it, so the screen shows the name as they said it, and she never takes it for another company (8 Dec 2026:
    "Tell me about Ensis" was written "NCS" and answered as National Career Service). */
 const BRAND_HI = /(?<![\p{L}\p{M}])(?:एंसिस|एन्सिस|एनसिस|इनसिस|इन्सिस|एन्सीस|ऐंसिस|ऐनसिस|एनसीएस|एन्सीएस|एन\s+सिस|एन\s+सी\s+एस)(?![\p{L}\p{M}])/gu;
-const BRAND_EN = /(?:ncs|n\.c\.s\.?|ansys|ansis|ansees|ensys|ensiss|insis|ensees|n\s?-?\s?sis)/gi;
+const BRAND_EN = /\b(?:ncs|n\.c\.s\.?|ansys|ansis|ansees|ensys|ensiss|insis|ensees|n\s?-?\s?sis)\b/gi;
 const brandHeard = (text: string) => text.replace(BRAND_HI, "एन्सिस").replace(BRAND_EN, "Ensis");
 /* "एन्सिस करती क्या है?" — what we do, however the name came out (28 Nov 2026, a phone call: her answer was that
    she didn't understand; only "मोक्ष बताओ क्या है" was answered): its name, a word like it, "आपकी कंपनी" or "आप" right
