@@ -736,7 +736,7 @@ export async function generateBotReply(
           model: process.env.OPENAI_CHAT_MODEL || process.env.OPENAI_MODEL || 'gpt-4o-mini',
           messages,
           temperature: 0.4,
-          max_tokens: 600,
+          max_completion_tokens: 600,
         }),
         signal: controller.signal,
       });
@@ -1857,7 +1857,7 @@ export const postChatbotMessageStream = asyncHandler(async (req: Request, res: R
             { role: 'user', content: userText },
           ],
           temperature: 0.4,
-          max_tokens: 600,
+          max_completion_tokens: 600,
           stream: true,
         }),
         signal: AbortSignal.timeout(25000),
