@@ -42,6 +42,7 @@ import {
 } from "./chat.offtopic";
 import Chat from "../../models/chat/Chat.model";
 import { VisitorVoice } from "./chat.speakers";
+import { STT_KEYTERMS } from "./chat.sites";
 import { askedAnythingElse, askedLanguage, ASKS_OTP, asksForNumber, digitsAwaited, digitsSaid, spokenLanguage, isBareNo, isCheckingIn, isFakeNumber, isListeningWord, notAName, numberPieces, numberProblem, numberSoFar, soundsUnfinished, toDevanagariLetters, saysNumber, waitingRequest, withDigits, wrongNumberWords } from "./chat.turns";
 
 /*
@@ -1014,6 +1015,7 @@ class PipelineCall {
       vad_events: "true",
       ...(this.options.diarize ? { diarize: "true" } : {}),
     });
+    for (const term of STT_KEYTERMS) params.append("keyterm", term);
     const stt = new WebSocket(`wss://api.deepgram.com/v1/listen?${params}`, { headers: { Authorization: `Token ${env.DEEPGRAM_API_KEY}` } });
     this.stt = stt;
     stt.on("open", () => {

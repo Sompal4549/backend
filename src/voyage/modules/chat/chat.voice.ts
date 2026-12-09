@@ -10,6 +10,7 @@ import { logger } from "../../utils/logger";
 import { env } from "../../config/env";
 import { getOpenAI } from "../chatbot/chatbot.service";
 import { fromCompletion, recordUsage, type TtsProvider } from "./chat.usage";
+import { STT_KEYTERMS } from "./chat.sites";
 
 /*
  * Swati's voice (website chat and admin → AI Training):
@@ -857,6 +858,7 @@ const transcribeWithDeepgram = async ({ buffer, mimetype }: Recording): Promise<
     smart_format: "true",
     punctuate: "true",
   });
+  for (const term of STT_KEYTERMS) params.append("keyterm", term);
   try {
     const upstream = await fetch(`https://api.deepgram.com/v1/listen?${params}`, {
       method: "POST",
