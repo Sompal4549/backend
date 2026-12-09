@@ -542,12 +542,11 @@ const turnEndFallbackMs = () => Math.max(3000, endpointingMs() + 2000);
    their turn has ended; if they go on, she stops and listens as usual. */
 const SENTENCE_DONE = /[.?!।]["”')]*\s*$/u;
 
-/* "Ensis" as speech recognition often writes it, worse on a phone line ("मुख्य वॉयेज", "मुक्षा वोयेज",
-   "mukhya voyage"): put right before Swati reads it. Only with the second word — "मुख्य" alone is ordinary Hindi. */
-// (and as it was heard in the calls of 18–19 Nov: "मौका voice", "मोक्शा वॉयज", "Moxo boys", "मोक्ष बॉयज")
-const BRAND_HI =
-  /(?:मुख्य|मुख्या|मुक्ष|मुक्षा|मुक्ष्य|मोक्ष|मोक्षा|मोक्स|मोक्सा|मोक्श|मोक्शा|मौक्ष|मौक्षा|मौका|मौक़ा|मोका|मोख|मोख्य|मोक्ष्य)\s*[-,]?\s*(?:वॉयेज|वॉयज|वोयेज|वोयज|वायेज|वायज|वॉएज|वोएज|वॉयेस|वोयेस|बॉयज|बॉयज़|बोयेज|बॉयेज|वॉइज|वोइज|वॉयेज़|वॉयज़|वायज़|वोयाज|वॉयाज|वॉयस|वोयस|वॉइस|वाइस|वायस|voice|voyage|boys)(?![\p{L}\p{M}])/giu;
-const BRAND_EN = /\b(?:moksha?|mokhsa|mokhya|mukhya+|muksha|moksa|mokshya|moksh|moxo|mauka|moka)\s*[-,]?\s*(?:voyage|voyaj|voyej|voyaje|voyes|boyage|voyez|voyaz|voice|boys|boyz)\b/gi;
+/* "Ensis" as speech recognition often writes it ("Ansys", "NCS", "एंसिस", "एनसिस", "इनसिस", "एन सिस"): put right before
+   Swati reads it, so the screen shows the name as they said it, and she never takes it for another company (8 Dec 2026:
+   "Tell me about Ensis" was written "NCS" and answered as National Career Service). */
+const BRAND_HI = /(?<![\p{L}\p{M}])(?:एंसिस|एन्सिस|एनसिस|इनसिस|इन्सिस|एन्सीस|ऐंसिस|ऐनसिस|एनसीएस|एन्सीएस|एन\s+सिस|एन\s+सी\s+एस)(?![\p{L}\p{M}])/gu;
+const BRAND_EN = /(?:ncs|n\.c\.s\.?|ansys|ansis|ansees|ensys|ensiss|insis|ensees|n\s?-?\s?sis)/gi;
 const brandHeard = (text: string) => text.replace(BRAND_HI, "एन्सिस").replace(BRAND_EN, "Ensis");
 /* "एन्सिस करती क्या है?" — what we do, however the name came out (28 Nov 2026, a phone call: her answer was that
    she didn't understand; only "मोक्ष बताओ क्या है" was answered): its name, a word like it, "आपकी कंपनी" or "आप" right
