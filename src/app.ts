@@ -76,6 +76,45 @@ export const createApp = () => {
   // HTTP request logging
   app.use(morgan('tiny'));
 
+  // CORS comes before the rate limiters: a 429 ("Too many attempts") must carry the CORS headers too, or the browser
+  // shows it as a CORS error instead of the message.
+  // ─── CORS — only the Ensis website and admin (plus localhost while developing) ─
+  // Requests without an Origin (server-side fetches, curl, webhooks) are not CORS requests.
+  const allowedOrigins = new Set(config.corsOrigin);
+  const isAllowedOrigin = (origin?: string) => {
+    if (!origin) return true;
+    if (allowedOrigins.has(origin)) return true;
+    if (/^https:\/\/([a-z0-9-]+\.)*ensis\.in$/i.test(origin)) return true;
+    return !config.isProduction && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+  };
+
+  // Explicit preflight handler first: echoes the requested headers so that
+  // Authorization / x-admin-page survive credentialed preflights.
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.method === 'OPTIONS') {
+      const origin = req.headers.origin;
+      if (origin && isAllowedOrigin(origin)) {
+        res.header('Access-Control-Allow-Origin', origin);
+        res.header('Vary', 'Origin');
+        res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+        res.header('Access-Control-Allow-Headers', req.headers['access-control-request-headers'] || '*');
+        res.header('Access-Control-Allow-Credentials', 'true');
+      }
+      // Without the headers the browser blocks the real request from an unknown site
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
+  app.use(
+    cors({
+      origin: (origin, callback) => callback(null, isAllowedOrigin(origin)),
+      credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    })
+  );
+
   // ─── Rate Limiting ──────────────────────────────────────────────────────────
   const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -113,43 +152,6 @@ export const createApp = () => {
     helmet({
       crossOriginResourcePolicy: false,
       crossOriginEmbedderPolicy: false,
-    })
-  );
-
-  // ─── CORS — only the Ensis website and admin (plus localhost while developing) ─
-  // Requests without an Origin (server-side fetches, curl, webhooks) are not CORS requests.
-  const allowedOrigins = new Set(config.corsOrigin);
-  const isAllowedOrigin = (origin?: string) => {
-    if (!origin) return true;
-    if (allowedOrigins.has(origin)) return true;
-    if (/^https:\/\/([a-z0-9-]+\.)*ensis\.in$/i.test(origin)) return true;
-    return !config.isProduction && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
-  };
-
-  // Explicit preflight handler first: echoes the requested headers so that
-  // Authorization / x-admin-page survive credentialed preflights.
-  app.use((req: Request, res: Response, next: NextFunction) => {
-    if (req.method === 'OPTIONS') {
-      const origin = req.headers.origin;
-      if (origin && isAllowedOrigin(origin)) {
-        res.header('Access-Control-Allow-Origin', origin);
-        res.header('Vary', 'Origin');
-        res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-        res.header('Access-Control-Allow-Headers', req.headers['access-control-request-headers'] || '*');
-        res.header('Access-Control-Allow-Credentials', 'true');
-      }
-      // Without the headers the browser blocks the real request from an unknown site
-      res.status(204).end();
-      return;
-    }
-    next();
-  });
-
-  app.use(
-    cors({
-      origin: (origin, callback) => callback(null, isAllowedOrigin(origin)),
-      credentials: true,
-      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     })
   );
 
