@@ -111,11 +111,11 @@ export const NAME_MARKER_START = "[[NAME:";
    these in their message: she is told, right before it, that it is one of hers (aboutOurSubjects), and it isn't counted. */
 // ("Ensis" first: "What's Ensis's cost?" was told it mentions "moksha" and answered about moksha the idea)
 const OUR_WORDS_EN = [
-  "ensis", "ayurveda", "ayurvedic", "panchkarma", "panchakarma", "shirodhara", "abhyanga", "droni", "massage", "therapy",
+  "ensis", "ncs", "enses", "ensys", "ayurveda", "ayurvedic", "panchkarma", "panchakarma", "shirodhara", "abhyanga", "droni", "massage", "therapy",
   "spa", "wellness", "clinic", "equipment", "furniture", "teak", "steam", "quotation", "warranty", "turnkey",
 ];
 const OUR_WORDS_HI = [
-  "एन्सिस", "आयुर्वेद", "आयुर्वेदिक", "पंचकर्म", "शिरोधारा", "अभ्यंग", "द्रोणी", "मसाज", "थेरेपी", "क्लिनिक", "वारंटी", "कोटेशन",
+  "एन्सिस", "एनसिस", "इनसिस", "एन्सीस", "एनसीएस", "एन सिस", "आयुर्वेद", "आयुर्वेदिक", "पंचकर्म", "शिरोधारा", "अभ्यंग", "द्रोणी", "मसाज", "थेरेपी", "क्लिनिक", "वारंटी", "कोटेशन",
 ];
 const OUR_SUBJECT_EN = new RegExp(`\\b(?:${OUR_WORDS_EN.join("|")})\\b`, "i");
 const OUR_SUBJECT_HI = new RegExp(`(?<![\\p{L}\\p{M}])(?:${OUR_WORDS_HI.join("|")})(?![\\p{L}\\p{M}])`, "u");
