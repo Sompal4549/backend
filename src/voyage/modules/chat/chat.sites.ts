@@ -9,7 +9,11 @@ const OFFICIAL_SITE = "https://ensis.in";
 
 /* Words Deepgram (nova-3 "keyterm") is told to listen for: without them "Ensis" was written "NCS" (8 Dec 2026: "Tell me
    about Ensis" became National Career Service). */
-export const STT_KEYTERMS = ["Ensis", "एन्सिस", "Swati", "स्वाति", "Panchkarma", "Panchakarma", "पंचकर्म", "Shirodhara", "Droni", "Ayurvedic", "Ghaziabad"];
+export const STT_KEYTERMS = [
+  "Ensis", "एन्सिस", "Swati", "स्वाति", "Design House", "Ghaziabad", "गाज़ियाबाद", "Mohan Nagar",
+  "Panchkarma", "Panchakarma", "पंचकर्म", "Shirodhara", "शिरोधारा", "Droni", "द्रोणी", "Abhyanga", "Swedana", "Nasya", "Basti", "Kati Basti", "Uruli",
+  "Ayurvedic", "आयुर्वेदिक", "steam chamber", "massage table", "spa furniture", "turnkey", "clinic setup", "quotation", "wellness",
+];
 
 const APPROVED_SITES = (process.env.CHATBOT_APPROVED_SITES || "ensis.in")
   .split(",")
