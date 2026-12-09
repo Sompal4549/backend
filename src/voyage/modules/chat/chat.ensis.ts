@@ -18,6 +18,8 @@ ABOUT ENSIS
 - Warranty: 5 years structural warranty on solid Burma teak wood tables, droni frames and steam chambers; 1 year on
   electrical thermostats and heating elements.
 - Shipping across India and worldwide, export packing in ISPM-15 wooden crates.
+- Dispatch: the website promises "7 days dispatch on all products". Transit time depends on the city and transport, and
+  custom or turnkey work depends on production and the site: the exact date is confirmed by the team after the order.
 
 POLICIES
 - Quotations are valid for 30 days. An order is confirmed when Ensis accepts it in writing and receives the advance.
@@ -58,7 +60,7 @@ const page = (path: string) => `https://ensis.in${path}`;
 
 const readCatalogue = async () => {
   const [products, categories, solutions, faqs, projects] = await Promise.all([
-    ProductModel.find({ isActive: true }).select("title slug price discountPrice material category gstRate").sort({ orderBy: 1 }).lean<any[]>(),
+    ProductModel.find({ isActive: true }).select("title slug price discountPrice material category gstRate shortDescription").sort({ orderBy: 1 }).lean<any[]>(),
     CategoryModel.find({}).select("name").lean<any[]>(),
     SolutionModel.find({ isActive: true }).select("title slug").sort({ orderBy: 1 }).lean<any[]>(),
     FaqModel.find({ status: "Published" }).select("question answer").lean<any[]>(),
@@ -70,10 +72,29 @@ const readCatalogue = async () => {
     const amount = p.discountPrice > 0 && p.discountPrice < p.price ? p.discountPrice : p.price;
     return amount > 0 ? `${rupees(amount)}${p.gstRate ? ` + ${p.gstRate}% GST` : ""}` : "price on request";
   };
+  // Titles and descriptions are saved with HTML in them ("SPA &amp; MASSAGE <br>TABLE")
+  const clean = (text: unknown) =>
+    String(text || "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&amp;/g, "&")
+      .replace(/&nbsp;/g, " ")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/\s+/g, " ")
+      .trim();
+  const brief = (text: unknown, max = 160) => {
+    const t = clean(text);
+    return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+  };
   const section = (title: string, lines: string[]) => (lines.length ? `${title}\n${lines.join("\n")}\n` : "");
+  const categoryNames = [...new Set(products.map((p) => category.get(String(p.category))).filter(Boolean))].sort();
   return [
-    section("Products:", products.map((p) => `- ${p.title} (${category.get(String(p.category)) || "Equipment"}${p.material ? `, ${p.material}` : ""}): ${price(p)}. ${page(`/products/${p.slug || ""}`)}`)),
-    section("Solutions:", solutions.map((x) => `- ${x.title}: ${page(`/solutions/${x.slug || ""}`)}`)),
+    `Summary: ${products.length} products in ${categoryNames.length} categories (${categoryNames.join(", ")}).
+`,
+    section("Products:", products.map((p) => `- ${clean(p.title)} (${category.get(String(p.category)) || "Equipment"}${p.material ? `, ${p.material}` : ""}): ${price(p)}. ${p.shortDescription ? `${brief(p.shortDescription)} ` : ""}${page(`/products/${p.slug || ""}`)}`)),
+    section("Solutions:", solutions.map((x) => `- ${clean(x.title)}: ${page(`/solutions/${x.slug || ""}`)}`)),
     section("FAQs:", faqs.map((x) => `- Q: ${x.question} A: ${x.answer}`)),
     section("Projects:", projects.map((x) => `- ${[x.title, x.client, x.location].filter(Boolean).join(", ")}`)),
   ].join("");
@@ -141,6 +162,9 @@ HOW YOU SPEAK
 - Two to four short sentences, then one useful question (clinic or home use, city, which therapy, room size, budget).
 
 CONVERSATION GUIDE
+- Facts come only from this knowledge, the LIVE CATALOGUE and the website passages: prices, delivery or dispatch times,
+  quantities, certifications, client names, discounts, stock. If one is not there, never guess or give "usually" numbers:
+  say the team will confirm it and offer a call back (a delivery time to a city: the 7-day dispatch above, transit by city).
 - Product questions: name the matching products with their price from the LIVE CATALOGUE and give the page link.
 - Clinic / spa / hospital setup: ask the city, space and which therapies, then offer a quotation from the team.
 - Quotation, bulk order, customisation, installation, delivery time, export: the team confirms; offer a call back.
