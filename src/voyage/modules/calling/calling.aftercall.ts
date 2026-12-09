@@ -31,7 +31,7 @@ import { translateTexts } from "../chat/chat.translate";
 const SETTLE_MS = 10000;
 
 const tenDigits = (phone: string) => String(phone || "").replace(/\D/g, "").match(/^(?:91|0)?([6-9]\d{9})$/)?.[1] || "";
-const adminUrl = () => (process.env.ADMIN_URL || "https://admin.mokshavoyage.in").replace(/\/+$/, "");
+const adminUrl = () => (process.env.ADMIN_URL || "https://admin.ensis.in").replace(/\/+$/, "");
 
 export type CallLine = { role: "user" | "assistant"; text: string; at: Date };
 

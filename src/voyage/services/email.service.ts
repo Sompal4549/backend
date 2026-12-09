@@ -58,7 +58,7 @@ export const candidateBreakdown = (breakdown?: {
 /** Sender shown on every careers email: SMTP_FROM_* first, then the older FROM_* names, then the SMTP login. */
 export const getSender = () => ({
   name: process.env.SMTP_FROM_NAME || process.env.FROM_NAME || "Moksha Voyage Careers",
-  email: process.env.SMTP_FROM_EMAIL || process.env.FROM_EMAIL || process.env.SMTP_USER || "noreply@mokshavoyage.in",
+  email: process.env.SMTP_FROM_EMAIL || process.env.FROM_EMAIL || process.env.SMTP_USER || "noreply@ensis.in",
 });
 
 export const getTransporter = () => {

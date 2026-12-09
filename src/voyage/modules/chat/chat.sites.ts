@@ -1,6 +1,6 @@
 /*
  * The website Swati reads and answers from. Swati's manual (v2.0, "Website"): website answers only from approved
- * addresses — the company's own sites, ensis.in and Moksha Sewa's mokshasewa.org (CHATBOT_APPROVED_SITES can
+ * addresses — the company's own site, ensis.in (CHATBOT_APPROVED_SITES can
  * list others, comma-separated). A staging, local or any other copy of the site is never read: the live site is read
  * instead.
  */

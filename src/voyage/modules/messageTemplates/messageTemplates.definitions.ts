@@ -966,82 +966,62 @@ const chatCallbackAdmin: WhatsAppTemplateDef = {
   opusVariables: CALLBACK_OPUS_VARS,
 };
 
-// ─── WhatsApp: the Sewa packages' details, to a visitor who asked for them (chat.packages.ts) ──────────
+// ─── WhatsApp: product details, to a visitor who asked for them on WhatsApp (chat.packages.ts) ──────────
 //
-// Sent when the visitor says yes to Swati's offer to send the packages' details on WhatsApp — in the typed chat, the
-// website's voice call or a phone call — to a number confirmed with the WhatsApp OTP (a phone call's own number needs
-// none). The team's design (2 Dec 2026); the third package as the website names it (Moksha Sankalp Sewa). Headings in
-// English; the text in the visitor's language — Hindi (Devanagari) or English (whatsappLayout.visitorText).
-// No AiSensy campaign is set by default, so it goes as text through Opus (the designed layout below); the AiSensy `body`
-// is a shorter version within WhatsApp's 1024 characters (in Hinglish: an approved template has one language).
+// Sent when the visitor says yes to Swati's offer to send details on WhatsApp (typed chat, website call or phone call), to
+// a number confirmed with the WhatsApp OTP (a phone call's own number needs none). Headings in English; the text in the
+// visitor's language (whatsappLayout.visitorText). No AiSensy campaign is set by default, so it goes as text through Opus.
 
-const PACKAGE_VARS = [v("intro", "Opening line (where the talk was; visitor's language)", "As discussed on the phone, here are the details of the packages you asked about.")];
+const PACKAGE_VARS = [v("intro", "Opening line (where the talk was; visitor's language)", "As discussed on the phone, here are the details of the products you asked about.")];
 
 const PACKAGE_OPUS_VARS = [
   v("greeting", "Greeting (with their first name when known)", "Namaste, Vijay Ji"),
   v("bot_name", "The chatbot's name (Chatbot Settings)", "Swati"),
-  v("samman_points", "Samman Sewa's points (visitor's language)", "• Essential arrangements on the day of the cremation\n• Coordination with the Sewa team"),
-  v(
-    "shraddha_points",
-    "Shraddha Sewa's points (visitor's language)",
-    "• Support on the day of the cremation\n• Asthi sanchayan and kalash\n• Support on the day of asthi visarjan\n• Planning of the 10th–13th day rituals\n• Upgraded hearse (last-journey vehicle)"
-  ),
-  v(
-    "sankalp_points",
-    "Moksha Sankalp Sewa's points (visitor's language)",
-    "• Support through all 13 days of rituals\n• Bhoj (meal) arrangements\n• Coordination of the venue and other arrangements\n• Vehicle coordination within the city or to Haridwar, as needed"
-  ),
-  v(
-    "charges_line",
-    "The three rates and how to get the written quotation (visitor's language)",
-    "• Samman Sewa — ₹29,999\n• Shraddha Sewa — ₹69,999\n• Moksha Sankalp Sewa — ₹1,49,999\nThese are reference rates. The total for your city and chosen services comes in the team's written quotation: tap “Message us on WhatsApp” below and tell us the package name and your city."
-  ),
-  v("urgent_line", "If it is needed right away (visitor's language)", "If you need arrangements right away, *call Swati.*"),
+  v("samman_points", "Equipment points (visitor's language)", "• Panchkarma droni tables, steam chambers, Shirodhara stands and other equipment\n• Solid Burma teak wood, 5-year structural warranty"),
+  v("shraddha_points", "Spa furniture points (visitor's language)", "• Spa massage tables, loungers and trolleys\n• Consultation and reception furniture\n• Custom designs as needed"),
+  v("sankalp_points", "Clinic setup points (visitor's language)", "• Turnkey setup of Ayurvedic clinics, wellness centres and hospitals\n• Design, equipment, installation and training\n• Delivery across India, and export"),
+  v("charges_line", "How prices work and how to get a written quotation (visitor's language)", "Prices depend on the product, quantity and delivery city. For a written quotation, tap “Message us on WhatsApp” below and tell us the product name and your city."),
+  v("urgent_line", "If it is needed right away (visitor's language)", "If you need information right away, *call Swati.*"),
   v("footer", "Automated-message note (visitor's language)", "This is an automated update from Swati. *Please do not reply to this message directly.*"),
   ...SIGNOFF_VARS,
 ];
 
 const PACKAGE_DETAILS_BODY = `🙏 *Namaste*
 
-*ENSIS | PACKAGE DETAILS*
+*ENSIS | PRODUCT DETAILS*
 {{intro}}
 
-*01 — Samman Sewa*
-• Antim sanskar ke din ki zaroori vyavastha
-• Sewa team ke saath samanvay
+*01 — Panchkarma Equipment*
+• Droni tables, steam chambers, Shirodhara stands
+• Solid Burma teak wood, 5-year structural warranty
 
-*02 — Shraddha Sewa*
-• Antim sanskar ke din sahayata
-• Asthi sanchayan aur kalash
-• Asthi visarjan ke din sahayata
-• 10–13 din ke kriya-karm ki yojana
-• Upgraded hearse (antim yatra vahan)
+*02 — Spa Furniture*
+• Massage tables, loungers, trolleys
+• Consultation and reception furniture
 
-*03 — Moksha Sankalp Sewa*
-• Poore 13 din ke kriya-karm mein sahayata
-• Bhoj ki vyavastha
-• Sthal aur anya vyavasthaon ka samanvay
-• Shehar ke andar ya Haridwar ke liye vahan ka samanvay
+*03 — Clinic & Wellness Centre Setup*
+• Turnkey design, equipment, installation and training
+• Delivery across India, and export
 
-Package ka shulk jaanne ke liye hamari team ko WhatsApp par package ka naam aur apna shehar bata dijiye: *+91 9654900525*
+Prices depend on the product, quantity and city. For a quotation, WhatsApp the product name and your city: *+91 9654900525*
 
 *Team Ensis*`;
 
 const PACKAGE_DETAILS_OPUS = `*{{greeting}}*
 
-*ENSIS | PACKAGE DETAILS*
+*ENSIS | PRODUCT DETAILS*
 {{intro}}
 
-*01 — Samman Sewa*
+*01 — Panchkarma Equipment*
 {{samman_points}}
 
-*02 — Shraddha Sewa*
+*02 — Spa Furniture*
 {{shraddha_points}}
 
-*03 — Moksha Sankalp Sewa*
+*03 — Clinic & Wellness Centre Setup*
 {{sankalp_points}}
 
-*Package Charges*
+*Prices*
 {{charges_line}}
 
 {{urgent_line}}
@@ -1052,11 +1032,11 @@ export const CHAT_PACKAGE_DETAILS = "chatbot.whatsapp-package-details";
 
 const chatPackageDetails: WhatsAppTemplateDef = {
   key: CHAT_PACKAGE_DETAILS,
-  name: "Package details – to visitor",
+  name: "Product details – to visitor",
   group: "Chatbot",
   channel: "whatsapp",
   trigger:
-    "Sent to the visitor when they say yes to Swati's offer to send the Sewa packages' details on WhatsApp (typed chat, website call or phone call), once their number is confirmed",
+    "Sent to the visitor when they say yes to Swati's offer to send product details on WhatsApp (typed chat, website call or phone call), once their number is confirmed",
   live: true,
   variables: PACKAGE_VARS,
   campaignEnv: "AISENSY_CAMPAIGN_PACKAGE_DETAILS",
@@ -1336,428 +1316,6 @@ const waOtp: WhatsAppTemplateDef = {
   defaultParams: variablesIn(WA_OTP_BODY),
 };
 
-// ─── WhatsApp: website registration (AiSensy, else Opus) ──────────────────────
-//
-// Sent by whatsappRegistration.ts (sendRegistrationWhatsApp) for every website form, each form with its own pair (visitor +
-// team): the service booking forms, Contact Us and Pre-Booking Registration. AiSensy sends the approved template; when it
-// cannot, the same wording goes through Opus. Contact Us and Pre-Booking follow the service pair's layout, with their own
-// wording (as their emails: "Enquiry" for Contact Us, "Registration" for Pre-Booking).
-//
-// The visitor's acknowledgement and the team's alert for a service page registration, in the wording approved for the
-// AiSensy templates. The values are named as in that wording; whatsappRegistration.ts fills them from a registration.
-
-const waVar = (name: string, label: string, sample: string): TemplateVariable => ({ name, label, sample });
-
-export const WA_REGISTRATION_VARIABLES: TemplateVariable[] = [
-  waVar("Name", "Visitor's name", "Rajesh Kumar"),
-  waVar("Registration_Number", "Registration number", "MV-FA-2026-001234"),
-  waVar("Service_Name", "Service", "Family Assistance & Coordination Service"),
-  waVar("Service_Requirement", "Service requirement (form)", "Complete Family Assistance"),
-  waVar("City_Area", "Location – city / area (form)", "Indirapuram, Ghaziabad"),
-  waVar("Date_Time", "Preferred service date & time (form)", "20 November 2026, 11:00 AM IST"),
-  waVar("Date", "Preferred service date (form)", "20 November 2026"),
-  waVar("Time", "Preferred service time (form)", "11:00 AM IST"),
-  waVar("Mobile", "Visitor's mobile", "+91 98XXX XXXXX"),
-  waVar("Email", "Visitor's email", "rajesh.kumar@example.com"),
-  waVar("Additional_Details", "Additional details (form)", "Coordination and travel assistance for 6 family members."),
-  waVar("CRM_Link", "Admin link to the registration", "https://admin.ensis.in/services-enquiry"),
-];
-
-const WA_REGISTRATION_VISITOR_BODY = `Namaste, {{Name}} ji
-
-Ensis से जुड़ने के लिए धन्यवाद। {{Service_Name}} के लिए आपका registration प्राप्त हो गया है।
-
-Registration No.: {{Registration_Number}}
-Service Requirement: {{Service_Requirement}}
-Location: {{City_Area}}
-Preferred Service Date & Time: {{Date_Time}}
-
-हमारे Ensis Assistant आपकी आवश्यकता समझने और आगे की जानकारी देने के लिए आपसे संपर्क करेंगे।
-
-यह registration acknowledgement है। Service availability और booking की पुष्टि अलग से की जाएगी।
-
-Phone: +91 9654900525
-Website: www.ensis.in
-
-Namaste
-Team Ensis`;
-
-const WA_REGISTRATION_TEAM_BODY = `New Visitor Registration
-
-Service: {{Service_Name}}
-
-Registration No.: {{Registration_Number}}
-Contact Person: {{Name}}
-Mobile: {{Mobile}}
-Email: {{Email}}
-Service Requirement: {{Service_Requirement}}
-Location: {{City_Area}}
-Preferred Service Date: {{Date}}
-Preferred Service Time: {{Time}}
-Additional Details: {{Additional_Details}}
-
-Action Required
-कृपया visitor को call करके उनकी आवश्यकता समझें और बातचीत का विवरण व follow-up status CRM में update करें।
-
-CRM Record: {{CRM_Link}}
-
-Note: ऊपर दी गई date और time सेवा के लिए हैं, callback के लिए नहीं।
-
-Internal notification — केवल authorised team के लिए।`;
-
-const waRegistrationVisitor: WhatsAppTemplateDef = {
-  key: "website.whatsapp-registration-visitor",
-  name: "Registration Received (WhatsApp)",
-  group: "Website",
-  channel: "whatsapp",
-  trigger: "To the visitor on WhatsApp after a booking form on a service page",
-  live: true,
-  variables: WA_REGISTRATION_VARIABLES,
-  campaignEnv: "AISENSY_CAMPAIGN_REGISTRATION_VISITOR",
-  body: WA_REGISTRATION_VISITOR_BODY,
-  // {{1}}, {{2}} …: the values in the order they first appear in the wording
-  defaultParams: variablesIn(WA_REGISTRATION_VISITOR_BODY),
-};
-
-const waRegistrationTeam: WhatsAppTemplateDef = {
-  key: "website.whatsapp-registration-team",
-  name: "New Visitor Registration (WhatsApp)",
-  group: "Website",
-  channel: "whatsapp",
-  trigger: "To the team's WhatsApp number when a visitor submits a booking form on a service page",
-  live: true,
-  variables: WA_REGISTRATION_VARIABLES,
-  campaignEnv: "AISENSY_CAMPAIGN_REGISTRATION_TEAM",
-  recipientEnv: "ADMIN_WHATSAPP_NUMBER",
-  body: WA_REGISTRATION_TEAM_BODY,
-  defaultParams: variablesIn(WA_REGISTRATION_TEAM_BODY),
-};
-
-// ─── WhatsApp: Contact Us (AiSensy, else Opus) ─────────────────────────────────
-
-export const WA_CONTACT_VARIABLES: TemplateVariable[] = [
-  waVar("Name", "Visitor's name", "Pooja Verma"),
-  waVar("Registration_Number", "Enquiry number", "MV-CU-2026-000001"),
-  waVar("Service_Requirement", "Service the enquiry is about (form)", "Transportation Support"),
-  waVar("Mobile", "Visitor's mobile", "+91 98111 22233"),
-  waVar("Alternate_Number", "Alternate number (form)", "+91 98222 33344"),
-  waVar("Email", "Visitor's email", "pooja.verma@example.com"),
-  waVar("Additional_Details", "Visitor's message (form)", "We need a vehicle for the family from Delhi to Haridwar next week."),
-  waVar("CRM_Link", "Admin link to the enquiry", "https://admin.ensis.in/contact-us"),
-];
-
-const WA_CONTACT_VISITOR_BODY = `Namaste, {{Name}} ji
-
-Ensis से संपर्क करने के लिए धन्यवाद। आपकी enquiry हमें प्राप्त हो गई है।
-
-Enquiry No.: {{Registration_Number}}
-Enquiry For: {{Service_Requirement}}
-Your Message: {{Additional_Details}}
-
-हमारे Ensis Assistant आपकी आवश्यकता समझने और आगे की जानकारी देने के लिए आपसे संपर्क करेंगे।
-
-यह enquiry acknowledgement है। Service availability और booking की पुष्टि अलग से की जाएगी।
-
-Phone: +91 9654900525
-Website: www.ensis.in
-
-Namaste
-Team Ensis`;
-
-const WA_CONTACT_TEAM_BODY = `New Contact Enquiry
-
-Enquiry For: {{Service_Requirement}}
-
-Enquiry No.: {{Registration_Number}}
-Contact Person: {{Name}}
-Mobile: {{Mobile}}
-Alternate Number: {{Alternate_Number}}
-Email: {{Email}}
-Message: {{Additional_Details}}
-
-Action Required
-कृपया visitor को call करके उनकी आवश्यकता समझें और बातचीत का विवरण व follow-up status CRM में update करें।
-
-CRM Record: {{CRM_Link}}
-
-Internal notification — केवल authorised team के लिए।`;
-
-const waContactVisitor: WhatsAppTemplateDef = {
-  key: "website.whatsapp-contact-visitor",
-  name: "Enquiry Received (WhatsApp)",
-  group: "Website",
-  channel: "whatsapp",
-  trigger: "To the visitor on WhatsApp after the Contact Us form",
-  live: true,
-  variables: WA_CONTACT_VARIABLES,
-  campaignEnv: "AISENSY_CAMPAIGN_CONTACT_VISITOR",
-  body: WA_CONTACT_VISITOR_BODY,
-  defaultParams: variablesIn(WA_CONTACT_VISITOR_BODY),
-};
-
-const waContactTeam: WhatsAppTemplateDef = {
-  key: "website.whatsapp-contact-team",
-  name: "New Contact Enquiry (WhatsApp)",
-  group: "Website",
-  channel: "whatsapp",
-  trigger: "To the team's WhatsApp number when a visitor submits the Contact Us form",
-  live: true,
-  variables: WA_CONTACT_VARIABLES,
-  campaignEnv: "AISENSY_CAMPAIGN_CONTACT_TEAM",
-  recipientEnv: "ADMIN_WHATSAPP_NUMBER",
-  body: WA_CONTACT_TEAM_BODY,
-  defaultParams: variablesIn(WA_CONTACT_TEAM_BODY),
-};
-
-// ─── WhatsApp: Pre-Booking Registration (AiSensy, else Opus) ───────────────────
-
-export const WA_PREBOOKING_VARIABLES: TemplateVariable[] = [
-  waVar("Name", "Visitor's name", "Amit Sharma"),
-  waVar("Registration_Number", "Registration number", "MV-PB-2026-000001"),
-  waVar("Service_Requirement", "Plans chosen (form)", "Panchkarma Equipment & Clinic Setup"),
-  waVar("Planning_For", "Planning for (form)", "A Family Member"),
-  waVar("City_Area", "Location – city / state / country (form)", "Varanasi, Uttar Pradesh, India - 221001"),
-  waVar("Service_City", "Preferred service city (form)", "Varanasi"),
-  waVar("Preferred_Time", "Preferred time to connect (form)", "Morning (9 AM - 12 PM)"),
-  waVar("Mobile", "Visitor's mobile", "+91 98765 43210"),
-  waVar("Email", "Visitor's email", "amit.sharma@example.com"),
-  waVar("Additional_Details", "Special requests (form)", "Advance peaceful planning and consultation for parents."),
-  waVar("CRM_Link", "Admin link to the registration", "https://admin.ensis.in/pre-booking-messages"),
-];
-
-const WA_PREBOOKING_VISITOR_BODY = `Namaste, {{Name}} ji
-
-Ensis से जुड़ने के लिए धन्यवाद। आपका Pre-Booking registration प्राप्त हो गया है।
-
-Registration No.: {{Registration_Number}}
-Service Requirement: {{Service_Requirement}}
-Planning For: {{Planning_For}}
-Preferred Service City: {{Service_City}}
-Preferred Time to Connect: {{Preferred_Time}}
-
-हमारे Ensis Assistant आपकी योजना और परंपराओं को समझने के लिए आपके बताए गए समय पर आपसे संपर्क करेंगे।
-
-यह registration acknowledgement है। Pre-Booking की पुष्टि quotation और written confirmation के बाद अलग से की जाएगी।
-
-Phone: +91 9654900525
-Website: www.ensis.in
-
-Namaste
-Team Ensis`;
-
-const WA_PREBOOKING_TEAM_BODY = `New Pre-Booking Registration
-
-Registration No.: {{Registration_Number}}
-Contact Person: {{Name}}
-Mobile: {{Mobile}}
-Email: {{Email}}
-Service Requirement: {{Service_Requirement}}
-Planning For: {{Planning_For}}
-Location: {{City_Area}}
-Preferred Service City: {{Service_City}}
-Preferred Time to Connect: {{Preferred_Time}}
-Additional Details: {{Additional_Details}}
-
-Action Required
-कृपया visitor को बताए गए समय पर call करके उनकी Pre-Booking आवश्यकता समझें और बातचीत का विवरण व follow-up status CRM में update करें।
-
-CRM Record: {{CRM_Link}}
-
-Internal notification — केवल authorised team के लिए।`;
-
-const waPreBookingVisitor: WhatsAppTemplateDef = {
-  key: "website.whatsapp-prebooking-visitor",
-  name: "Pre-Booking Received (WhatsApp)",
-  group: "Website",
-  channel: "whatsapp",
-  trigger: "To the visitor on WhatsApp after the Pre-Booking Registration form",
-  live: true,
-  variables: WA_PREBOOKING_VARIABLES,
-  campaignEnv: "AISENSY_CAMPAIGN_PREBOOKING_VISITOR",
-  body: WA_PREBOOKING_VISITOR_BODY,
-  defaultParams: variablesIn(WA_PREBOOKING_VISITOR_BODY),
-};
-
-const waPreBookingTeam: WhatsAppTemplateDef = {
-  key: "website.whatsapp-prebooking-team",
-  name: "Pre-Booking Registration (WhatsApp)",
-  group: "Website",
-  channel: "whatsapp",
-  trigger: "To the team's WhatsApp number when a visitor submits the Pre-Booking Registration form",
-  live: true,
-  variables: WA_PREBOOKING_VARIABLES,
-  campaignEnv: "AISENSY_CAMPAIGN_PREBOOKING_TEAM",
-  recipientEnv: "ADMIN_WHATSAPP_NUMBER",
-  body: WA_PREBOOKING_TEAM_BODY,
-  defaultParams: variablesIn(WA_PREBOOKING_TEAM_BODY),
-};
-
-// ─── WhatsApp: Donate Confirmation (AiSensy, else Opus) ────────────────────────
-
-export const WA_DONATION_VARIABLES: TemplateVariable[] = [
-  waVar("Name", "Donor's name", "Amit Sharma"),
-  waVar("Registration_Number", "Donation receipt number", "MV-DN-2026-000001"),
-  waVar("Sewa_Title", "Selected Sewa", "Antim Sanskar Sewa"),
-  waVar("Amount", "Donation amount", "₹11,000"),
-  waVar("Frequency", "One-Time or Monthly", "One-Time"),
-  waVar("Payment_Method", "Payment mode", "Razorpay (pay_Test123)"),
-  waVar("Payment_ID", "Razorpay Payment ID / Reference", "pay_Test123456"),
-  waVar("Mobile", "Donor's mobile", "+91 9876543210"),
-  waVar("Email", "Donor's email", "amit.sharma@example.com"),
-  waVar("Additional_Details", "In memory / dedication", "-"),
-  waVar("Submitted_On", "Payment timestamp (IST)", "3 Dec 2026, 12:30 PM"),
-  waVar("CRM_Link", "Admin link to donations CRM", "https://admin.ensis.in/donations"),
-];
-
-const WA_DONATION_VISITOR_BODY = `*Namaste, {{Name}} ji*
-
-Thank you for your generous donation of *{{Amount}}* towards {{Sewa_Title}} at Ensis. Your payment has been verified and processed.
-
-*Your Details*
-• Receipt No.: {{Registration_Number}}
-• Amount: {{Amount}} ({{Frequency}})
-• Sewa / Cause: {{Sewa_Title}}
-• Payment Method: {{Payment_Method}}
-• Payment ID: {{Payment_ID}}
-
-Please keep your receipt number safe for any queries or 80G tax documentation.
-
-24×7 Helpline: +91 9654900525
-Website: www.ensis.in
-
-Namaste
-*Team Ensis*`;
-
-const WA_DONATION_TEAM_BODY = `*NEW DONATION RECEIVED*
-_Website form | Ensis_
-
-*Contact Details*
-• Name: {{Name}}
-• Phone: {{Mobile}}
-• Email: {{Email}}
-
-*Donation Details*
-• Receipt No.: *{{Registration_Number}}*
-• Amount: *{{Amount}}* ({{Frequency}})
-• Sewa / Cause: *{{Sewa_Title}}*
-• Payment Method: {{Payment_Method}}
-• Payment ID: {{Payment_ID}}
-• In Memory Of: {{Additional_Details}}
-
-Submitted on: {{Submitted_On}}
-Open in admin panel: {{CRM_Link}}
-
-*Action Required*
-Verify settlement in Razorpay and send official receipt / donor thank-you acknowledgement.
-
-_Internal notification — for the authorised team only._`;
-
-const waDonationVisitor: WhatsAppTemplateDef = {
-  key: "website.whatsapp-donation-visitor",
-  name: "Donation Receipt (WhatsApp)",
-  group: "Website",
-  channel: "whatsapp",
-  trigger: "To the donor on WhatsApp right after donation payment is verified",
-  live: true,
-  variables: WA_DONATION_VARIABLES,
-  campaignEnv: "AISENSY_CAMPAIGN_DONATION_VISITOR",
-  body: WA_DONATION_VISITOR_BODY,
-  defaultParams: variablesIn(WA_DONATION_VISITOR_BODY),
-};
-
-const waDonationTeam: WhatsAppTemplateDef = {
-  key: "website.whatsapp-donation-team",
-  name: "New Donation Received (WhatsApp)",
-  group: "Website",
-  channel: "whatsapp",
-  trigger: "To the team's WhatsApp number when a donation payment succeeds",
-  live: true,
-  variables: WA_DONATION_VARIABLES,
-  campaignEnv: "AISENSY_CAMPAIGN_DONATION_TEAM",
-  recipientEnv: "ADMIN_WHATSAPP_NUMBER",
-  body: WA_DONATION_TEAM_BODY,
-  defaultParams: variablesIn(WA_DONATION_TEAM_BODY),
-};
-
-const WA_VOLUNTEER_VARIABLES: TemplateVariable[] = [
-  waVar("Name", "Volunteer's name", "Amit Sharma"),
-  waVar("Registration_Number", "Volunteer ID", "MV-VOL-2026-000001"),
-  waVar("City_Area", "City and state", "Ghaziabad, Uttar Pradesh"),
-  waVar("Service_Requirement", "Preferred role", "Family Coordination"),
-  waVar("Date_Time", "Availability", "Weekends • Morning"),
-  waVar("Mobile", "Volunteer's mobile", "+91 9876543210"),
-  waVar("Email", "Volunteer's email", "amit.sharma@example.com"),
-  waVar("Submitted_On", "Registration timestamp (IST)", "5 Dec 2026, 4:30 PM"),
-  waVar("CRM_Link", "Admin link to volunteers CRM", "https://admin.ensis.in/volunteer-applications"),
-];
-
-const WA_VOLUNTEER_VISITOR_BODY = `*Namaste, {{Name}} ji*
-
-Thank you for registering as a volunteer with *Ensis*. Your application has been received and is awaiting verification by our Volunteer Relations Team.
-
-*Your Details*
-• Volunteer ID: {{Registration_Number}}
-• City: {{City_Area}}
-• Preferred Role: {{Service_Requirement}}
-• Availability: {{Date_Time}}
-
-Our coordinator will call you shortly for a brief screening conversation.
-
-24×7 Helpline: +91 9654900525
-Website: www.ensis.in
-
-Namaste
-*Team Ensis*`;
-
-const WA_VOLUNTEER_TEAM_BODY = `*NEW VOLUNTEER REGISTRATION*
-_Website form | Ensis_
-
-*Applicant Details*
-• Name: {{Name}}
-• Phone: {{Mobile}}
-• Email: {{Email}}
-• City: {{City_Area}}
-
-*Application Details*
-• Volunteer ID: *{{Registration_Number}}*
-• Preferred Role: {{Service_Requirement}}
-• Availability: {{Date_Time}}
-
-Submitted on: {{Submitted_On}}
-Open in admin panel: {{CRM_Link}}
-
-*Action Required*
-Verify the applicant's photograph and ID proof, then schedule a screening call before activating the profile.
-
-_Internal notification — for the authorised team only._`;
-
-const waVolunteerVisitor: WhatsAppTemplateDef = {
-  key: "website.whatsapp-volunteer-visitor",
-  name: "Volunteer Registration Received (WhatsApp)",
-  group: "Website",
-  channel: "whatsapp",
-  trigger: "To the applicant on WhatsApp right after volunteer registration",
-  live: true,
-  variables: WA_VOLUNTEER_VARIABLES,
-  campaignEnv: "AISENSY_CAMPAIGN_VOLUNTEER_VISITOR",
-  body: WA_VOLUNTEER_VISITOR_BODY,
-  defaultParams: variablesIn(WA_VOLUNTEER_VISITOR_BODY),
-};
-
-const waVolunteerTeam: WhatsAppTemplateDef = {
-  key: "website.whatsapp-volunteer-team",
-  name: "New Volunteer Registration (WhatsApp)",
-  group: "Website",
-  channel: "whatsapp",
-  trigger: "To the team's WhatsApp number when a volunteer registers on the website",
-  live: true,
-  variables: WA_VOLUNTEER_VARIABLES,
-  campaignEnv: "AISENSY_CAMPAIGN_VOLUNTEER_TEAM",
-  recipientEnv: "ADMIN_WHATSAPP_NUMBER",
-  body: WA_VOLUNTEER_TEAM_BODY,
-  defaultParams: variablesIn(WA_VOLUNTEER_TEAM_BODY),
-};
-
 /**
  * The fields the admin edits: every section the email shows, in the order of the email (as in the preview). Left out: the
  * inbox preview text (not shown in the email) and the small row labels of the careers details cards, which keep their wording
@@ -1770,7 +1328,7 @@ function markEssential(keyOrKind: string, fields: TemplateField[]): TemplateFiel
 
 for (const def of [candidateConfirmation, hrNewApplication, hrForward, emailOtp, ...careerSimple]) def.fields = markEssential(def.key, def.fields);
 
-export const MESSAGE_TEMPLATES: TemplateDef[] = [...visitorTemplates, candidateConfirmation, hrNewApplication, hrForward, emailOtp, ...careerSimple, waRegistrationVisitor, waRegistrationTeam, waContactVisitor, waContactTeam, waPreBookingVisitor, waPreBookingTeam, waDonationVisitor, waDonationTeam, waVolunteerVisitor, waVolunteerTeam, chatVisitor, chatAdmin, chatCallbackVisitor, chatCallbackVisitorUrgent, chatCallbackAdmin, chatPackageDetails, chatOffTopicAlert, callSummaryCustomer, callSummaryTeam, waOtp];
+export const MESSAGE_TEMPLATES: TemplateDef[] = [...visitorTemplates, candidateConfirmation, hrNewApplication, hrForward, emailOtp, ...careerSimple, chatVisitor, chatAdmin, chatCallbackVisitor, chatCallbackVisitorUrgent, chatCallbackAdmin, chatPackageDetails, chatOffTopicAlert, callSummaryCustomer, callSummaryTeam, waOtp];
 
 export const templateDef = (key: string) => MESSAGE_TEMPLATES.find((t) => t.key === key);
 

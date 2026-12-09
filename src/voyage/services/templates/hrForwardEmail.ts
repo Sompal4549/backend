@@ -10,7 +10,7 @@ import { renderHtml, renderPlain } from "../../modules/messageTemplates/messageT
  * images are blocked.
  */
 
-export const LOGO_CID = "mv-logo@mokshavoyage";
+export const LOGO_CID = "ensis-logo@ensis";
 
 // backend/assets/email-logo.png (works from src/ with tsx and from dist/ after a build).
 const LOGO_PATHS = [

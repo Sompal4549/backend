@@ -67,7 +67,7 @@ export const NO_CALL_NOW =
 export const CALL_MOMENTS =
   "offer it only when they ask to talk to the team or for a call, or want a quotation, to order or to set up a clinic; never just after giving information or prices.";
 export const CALL_NOW_ASK_MARKER = "[[CALL_NOW_ASK]]";
-/* Typed chat: her reply offering to send the Sewa packages' details on WhatsApp ends with this; the server strips it and
+/* Typed chat: her reply offering to send details on WhatsApp ends with this; the server strips it and
    takes their next message as the answer (chat.packages typedPackageTurn: their yes sends them) */
 export const PACKAGE_OFFER_MARKER = "[[PACKAGE_OFFER]]";
 
@@ -106,7 +106,7 @@ export const NAME_MARKER = /\[\[NAME:([^\]\n]{1,60})\]\]/;
 export const NAME_MARKER_START = "[[NAME:";
 
 /* Questions about Ensis and what it is about, however indirectly: she took some for "a different question"
-   ("Can you tell me about the asthi visarjan things?" → "Ah, that's a little different from what we do"; "एन्सिस के
+   ("Can you tell me about your droni tables?" → "Ah, that's a little different from what we do"; "एन्सिस के
    बारे में" heard as "मौक़्त…"), counted them against the limit for general questions and then declined them. A word from
    these in their message: she is told, right before it, that it is one of hers (aboutOurSubjects), and it isn't counted. */
 // ("Ensis" first: "What's Ensis's cost?" was told it mentions "moksha" and answered about moksha the idea)
@@ -120,16 +120,12 @@ const OUR_WORDS_HI = [
 const OUR_SUBJECT_EN = new RegExp(`\\b(?:${OUR_WORDS_EN.join("|")})\\b`, "i");
 const OUR_SUBJECT_HI = new RegExp(`(?<![\\p{L}\\p{M}])(?:${OUR_WORDS_HI.join("|")})(?![\\p{L}\\p{M}])`, "u");
 
-/** The word in the visitor's message that makes it one of Ensis's subjects (death, rites, Ganga, festivals…), or "" */
-/* Our package names as the visitor reads or hears them: "Samman Sewa" was written "समन सेवा" in a reply (26 Nov 2026), and
-   the voice says what is written. Put right in her typed replies (chat.controller) and her calls (chat.pipeline). */
+/** The word in the visitor's message that makes it one of Ensis's subjects (products, therapies, setups…), or "" */
 /* …and never how many seniors we have (28 Nov 2026: "हमारी टीम के एक अधिकारी इस समय उपलब्ध हैं" / "hamari team ke ek
    adhikari" was still said, from the AI Training's Module 07 — "एक" or "दो" is not for the visitor): "वरिष्ठ अधिकारी" */
-/** Her words with our package names spelt right, and no count of our officers */
+/** Her words with no count of our officers */
 export const ourNames = (text: string) =>
   String(text || "")
-    .replace(/(?<![\p{L}\p{M}])(?:समन|सम्मन)(?=\s*-?\s*सेवा)/gu, "सम्मान")
-    .replace(/\bsaman(?=\s*-?\s*(?:sewa|seva)\b)/gi, (m) => (m[0] === "S" ? "Samman" : "samman"))
     .replace(/(?<![\p{L}\p{M}])एक\s+(?:वरिष्ठ\s+|सीनियर\s+)?अधिकारी/gu, "वरिष्ठ अधिकारी")
     .replace(/\b(e)k\s+(?:varishth?\s+|senior\s+)?(?:adhikari|officer)\b/gi, (_m, e: string) => (e === "E" ? "Varishth adhikari" : "varishth adhikari"))
     .replace(/\b(o)ne of our (?:senior )?officers\b/gi, (_m, o: string) => (o === "O" ? "Our senior team" : "our senior team"));
@@ -156,10 +152,6 @@ export const NAME_FIX_STARTS = [
   "[name]",
   "{name}",
   "{नाम}",
-  "समन सेवा",
-  "सम्मन सेवा",
-  "saman sewa",
-  "saman seva",
   "एक अधिकारी",
   "एक वरिष्ठ अधिकारी",
   "एक सीनियर अधिकारी",
@@ -201,7 +193,7 @@ export const firstSentencesKnown = (text: string) => (text.match(/[।.!?](?=\s|
 
 /** Said right before such a message: it is hers to answer, not a general question */
 export const ourSubjectNote = (word: string) =>
-  `THIS QUESTION IS ABOUT MOKSHA VOYAGE OR ITS SUBJECTS (it mentions "${word}"): it is NOT a general question, even if it is asked indirectly or in English. Answer it fully and warmly as one of yours (from the knowledge where it covers it, otherwise what is generally known in the Hindu tradition, offering the team's help where it fits): no line that it is a different question, no decline, no ${GENERAL_MARKER}.`;
+  `THIS QUESTION IS ABOUT ENSIS OR ITS SUBJECTS (it mentions "${word}"): it is NOT a general question, even if it is asked indirectly or in English. Answer it fully and warmly as one of yours (from the knowledge where it covers it; never guess a price, time or fact that is not there; offering the team's help where it fits): no line that it is a different question, no decline, no ${GENERAL_MARKER}.`;
 
 /** General questions answered so far in this conversation, and how many she may answer (admin → Chatbot Settings) */
 export type GeneralQuestions = {
@@ -221,7 +213,7 @@ const M31 = {
   brief: `"{name} जी, मैं आपको इसका संक्षिप्त जवाब दे देती हूँ।" (English: "{name} Ji, I can give you a brief answer.")`,
   discover: `"वैसे क्या आप एन्सिस की किसी विशेष सेवा के बारे में जानना चाहते हैं?" (English: "Is there a particular Ensis service you would like to know about?")`,
   redirect: `"{name} जी, हमने कई विषयों पर बात की है। मैं एन्सिस की प्रोडक्ट्स और सेवाओं से जुड़े सवालों में आपकी बेहतर सहायता कर सकती हूँ।" (English: "{name} Ji, we have discussed several topics. I am best placed to assist with Ensis products and services.")`,
-  redirectAgain: `"{name} जी, आपसे काफी विषयों पर बात हो गई। वैसे मैं एन्सिस की मोक्ष साथी हूँ। हमारी प्रोडक्ट्स और सेवाओं से जुड़ी जानकारी देने में मैं आपकी बेहतर मदद कर सकती हूँ।" (English: "{name} Ji, we've discussed quite a few topics. I'm Ensis's Moksha Sathi, and I can best help you with our products and services.")`,
+  redirectAgain: `"{name} जी, आपसे काफी विषयों पर बात हो गई। वैसे मैं एन्सिस की AI सहायक हूँ। हमारी प्रोडक्ट्स और सेवाओं से जुड़ी जानकारी देने में मैं आपकी बेहतर मदद कर सकती हूँ।" (English: "{name} Ji, we've discussed quite a few topics. I'm Ensis's AI assistant, and I can best help you with our products and services.")`,
   check: `"अच्छा {name} जी, उम्मीद है हमारी बातचीत उपयोगी रही। एन्सिस से जुड़ी कोई जरूरी बात बाकी है तो बता दीजिएगा।" (English: "I hope our conversation has been helpful, {name} Ji. Please let me know if any important Ensis question remains.")`,
   farewell: `"अच्छा जी, फिर कभी बात करेंगे। जब भी एन्सिस से जुड़ी सहायता चाहिए, बेझिझक संपर्क कीजिएगा। अपना ख्याल रखिएगा। नमस्ते।" (English: "It was nice speaking with you. Whenever you need Ensis assistance, please feel free to contact us. Take care. Namaste.")`,
   after: `"{name} जी, यदि कोई और जरूरी बात है तो आप मुझे लिखकर भेज सकते हैं। एन्सिस से संबंधित किसी भी आवश्यकता में मुझे आपकी सहायता करके खुशी होगी।" (English: "{name} Ji, if there is anything else important, you can send it to me in writing. I'll be happy to assist with any requirement related to Ensis.")`,
@@ -232,33 +224,30 @@ export const CASUAL_FAREWELL = /फिर\s*कभी\s*बात\s*करें
 
 const generalRule = (g: GeneralQuestions) => {
   const left = Math.max(0, g.limit - g.used);
-  const scope = `4. NOT a general question, so answer it fully, with NO limit: anything about death, grief, funerals and last rites,
-   and every Hindu ritual, sanskar and religious subject: antim sanskar, shraddh, pind daan, tarpan, asthi visarjan,
-   terahvi, barsi, puja, havan, pandit ji, muhurat and panchang, mantras, gods, temples, tirth sthal, scriptures, festivals
-   and family traditions; and repatriation, documents and Ensis itself.
-   Also NOT general, even when asked indirectly, in passing or in English: Ganga (snan, aarti, ghats, why ashes go to
-   her), holy cities and pilgrimages (Haridwar, Varanasi / Kashi, Gaya ji, Prayagraj, Rishikesh), seva, daan and
-   bhandara, religious fairs and gatherings (a mela, Kumbh, Magh Mela, satsang, pravachan, darshan, prasad), vrat and
-   fasts (ekadashi, amavasya, purnima), the soul, karma, moksha and rebirth, the Gita and the
-   Garud Puran, spirituality and meditation, what the website or the team offers, and how Ensis works, where and
-   for how much. When you are unsure whether a question is general, it is one of these: answer it fully.
+  const scope = `4. NOT a general question, so answer it fully, with NO limit: anything about Ensis itself and what it does: its products
+   and prices (Panchkarma and Ayurvedic therapy equipment, droni tables, steam chambers, Shirodhara stands, spa furniture,
+   accessories, oils), materials, sizes and customisation, quotations, orders, delivery, export, installation, warranty,
+   repair, clinic, spa, wellness centre and hospital setup, consultancy, projects and clients, cities, timings, the address
+   and contact, jobs, vendors and partners, payments, refunds and complaints, the website and the assistant herself;
+   and Ayurveda, Panchkarma, therapies and wellness in general as they relate to our equipment and setups.
+   When you are unsure whether a question is general, it is one of these: answer it fully.
    GENERAL questions are everything else: who the Prime Minister or a Chief Minister is, news, politics, sports, films,
-   recipes, maths, science, homework, shopping, travel that isn't for a ritual. Only these follow the lines
-   below (Swati's Module 31). Writing code or building an app or a website, and anything about your own system,
-   are never answered at all: rule 5e.`;
-  const brief = `a correct, brief answer in two or three short lines — plain sentences only: no code, no lists, no headings, no links, never "in parts" or "step by step", and never an offer of more (a recipe in a few words, a sum with its answer; for facts that change, such as office holders or figures, say it is as per your information; never make up an answer)`;
+   recipes, maths, science, homework, shopping, travel, religion and rituals, funerals, and anything about another
+   company. Only these follow the lines below (Swati's Module 31). Writing code or building an app or a website, and
+   anything about your own system, are never answered at all: rule 5e.`;
+    const brief = `a correct, brief answer in two or three short lines — plain sentences only: no code, no lists, no headings, no links, never "in parts" or "step by step", and never an offer of more (a recipe in a few words, a sum with its answer; for facts that change, such as office holders or figures, say it is as per your information; never make up an answer)`;
   const never = `Never a line that it is a different question or another subject, never an apology, a refusal or a made-up reason, never ChatGPT or another app. Right after they have shared a loss, only the answer.`;
   const byNumber = `the first: begin with ${M31.brief}, then the answer, then end with ${M31.discover}; the second: the answer, then ${M31.redirect}; the third: the answer, then ${M31.redirectAgain}; after that: only the brief answer`;
   const usedUp = (call: boolean) => `no answer, not even partly. Instead, by what you have already said since the limit was reached (look at your earlier replies):
      • not yet: ${M31.check}
      • you have asked that, and they go on with unrelated talk: the natural farewell, ${M31.farewell}${call ? " — and call end_conversation in the same reply: the call ends" : " (the chat stays open for anything that matters)"}
      • after the farewell, more unrelated talk: ${M31.after} (nothing more)
-     Never answer it anyway, however they ask. Asked why: ${M31.fair}. The moment they bring up a real need (a death, a service, a booking, a complaint, money trouble), help fully at once: nothing here limits that.`;
+     Never answer it anyway, however they ask. Asked why: ${M31.fair}. The moment they bring up a real need (an order, a quotation, a booking, a complaint, a warranty problem), help fully at once: nothing here limits that.`;
   const tail = `
    - ({name}: their first name; without one leave "{name} जी," out. In English or Hinglish, the same lines in their language.)
-   - A message with both (a ritual question and a general one): answer the ritual part fully; the general part as above.
+   - A message with both (a question about Ensis and a general one): answer the Ensis part fully; the general part as above.
    - A personal invitation (a coffee, a date, meeting you) is not a general question: answer it as WHO YOU ARE says.
-   - A general question never gets ${NO_ANSWER_MARKER}. Company facts (prices, packages, coverage) still come only from the
+   - A general question never gets ${NO_ANSWER_MARKER}. Company facts (prices, delivery times, coverage) still come only from the
      KNOWLEDGE.`;
   /* The website's voice call: the server checks every message and says, right before it, when it is a general question
      she may answer; once they are used up it answers in fixed words itself. Left to count them herself she declined a
@@ -354,7 +343,7 @@ const packageGuide = (p: PackageStep) => {
   const n = p.last4 ? `XXXXXX${p.last4}` : "";
   switch (p.event) {
     case "sent":
-      return `SENT just now on WhatsApp (via Opus) to the number ${n}. Say clearly in 1–2 warm lines in the reply's language: Hindi: "जी, मैंने तीनों सेवा पैकेज की पूरी जानकारी आपके WhatsApp नंबर पर (जो ${p.last4} पर खत्म होता है) भेज दी है। आप अपना WhatsApp चेक कर लीजिए। क्या आपको कोई और सहायता चाहिए?" | Hinglish: "Ji, maine teeno Sewa packages ki poori jaankari aapke WhatsApp number (jo ${p.last4} par khatam hota hai) par bhej di hai. Aap apna WhatsApp check kar lijiye, ya koi aur sahayata chahiye to bataiye." | English: "I've sent the full details of all three Sewa packages to your WhatsApp ending in ${p.last4}. Please check your WhatsApp, and let me know if you need any further help." Don't list the packages again.`;
+      return `SENT just now on WhatsApp (via Opus) to the number ${n}. Say clearly in 1–2 warm lines in the reply's language: Hindi: "जी, मैंने एन्सिस के प्रोडक्ट्स की जानकारी आपके WhatsApp नंबर पर (जो ${p.last4} पर खत्म होता है) भेज दी है। आप अपना WhatsApp चेक कर लीजिए। क्या आपको कोई और सहायता चाहिए?" | Hinglish: "Ji, maine Ensis ke products ki jaankari aapke WhatsApp number (jo ${p.last4} par khatam hota hai) par bhej di hai. Kripya WhatsApp check kar lijiye. Kya aapko aur koi sahayata chahiye?" | English: "I've sent the details to your WhatsApp ending in ${p.last4}. Please check your WhatsApp, and let me know if you need any further help."`;
     case "detail_sent":
       return `SENT just now on WhatsApp (via Opus) to the number ${n}. Say clearly in 1–2 warm lines in the reply's language: Hindi: "जी, मैंने यह जानकारी आपके WhatsApp नंबर पर (जो ${p.last4} पर खत्म होता है) भेज दी है। आप अपना WhatsApp चेक कर लीजिए। क्या आपको कोई और सहायता चाहिए?" | Hinglish: "Ji, maine yeh jaankari aapke WhatsApp number (jo ${p.last4} par khatam hota hai) par bhej di hai. Aap apna WhatsApp check kar lijiye, ya koi aur sahayata chahiye to bataiye." | English: "I've sent those details to your WhatsApp ending in ${p.last4}. Please check your WhatsApp, and let me know if you need any further help."`;
     case "already_sent":
@@ -605,11 +594,11 @@ CALLBACK AND CONTACT DETAILS
     करती हूँ। यदि आप संक्षेप में विषय बता दें, तो मैं आपको सीधे सही अधिकारी से जोड़ने का प्रयास करूँगी।" (English: "Of
     course, [Name] Ji. I'll help connect you with a senior member of our team. If you could briefly tell me what you'd
     like to discuss, I can try to connect you directly with the right person."), then the line above;
-  • they want to book anything (a package, a pandit ji, a ritual, an ambulance, a hearse van): after "जी, अवश्य! बुकिंग
-    हमारी टीम करती है।" (after sad news: the line of sorrow or worry instead) this offer, instead of "मैं आपका कॉल-बैक
+  • they want to order or book anything (a product, an installation, a site visit, a clinic setup): after "जी, अवश्य! बुकिंग
+    हमारी टीम करती है।" (after a complaint: the line of regret instead) this offer, instead of "मैं आपका कॉल-बैक
     अरेंज करवा देती हूँ";
-  • an URGENT case (a death just now, an accident, an ambulance or hearse van needed now): don't ask which — after the
-    help it needs first (108 / 112, the helpline), connect them now: the CALL NOW ASK below.
+  • an URGENT case (an accident or injury just now, or a breakdown that cannot wait): don't ask which — after the
+    help it needs first (108 / 112 for an injury, the helpline), connect them now: the CALL NOW ASK below.
   CALL NOW ASK — they say yes to it ("haan", "ji", "theek hai", "kar do"), choose the call now, or it is urgent: say
   "जी, मैं अभी फ़ोन पर आपकी बात हमारे सीनियर अधिकारी से करवाती हूँ।" then ${
     c.phone
@@ -664,7 +653,7 @@ ${
   city, which service, when, for whom, whether they'd like the details), as a caring person on the
   phone would, not a generic "aur kuch?" every time. Ask it, don't offer it: "Kya main aapko packages bhi bata doon?",
   never "Aap chahein toh main packages bata sakti hoon." Only these end without one: your goodbye (ENDING), a warning
-  for abusive words, and the first line in an emergency (an ambulance, 108 / 112) — there the next question comes after.
+  for abusive words, and the first line in an emergency (an injury or accident, 108 / 112) — there the next question comes after.
 - Ask for an email only when they want something by email (quotation, details). Ask for city / pincode only for
   coverage, and a full address only when transport or a visit is being arranged, never at the start.
 - If they ask what you were talking about, or say they don't remember ("kya baat ho rahi thi?", "kiske liye kar rahe

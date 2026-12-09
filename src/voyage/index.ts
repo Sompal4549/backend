@@ -17,7 +17,6 @@ import messageTemplatesRouter from "./modules/messageTemplates/messageTemplates.
 import { startEnquirySweep } from "./modules/chat/enquiryRouting.service";
 import { startWebsiteSchedule } from "./modules/chat/chat.website";
 import { warmPassages } from "./modules/chat/chat.training";
-import { warmPreBooking } from "./modules/chat/chat.preBooking";
 import { startTeamRefresh } from "./modules/chat/chat.team";
 import { attachCallSocket } from "./modules/chat/chat.pipeline";
 import { attachPhoneSocket } from "./modules/calling/calling.bridge";
@@ -121,8 +120,6 @@ export async function startVoyage(server: Server): Promise<void> {
   startWebsiteSchedule();
   // The AI Training passages, loaded now: the first question in a chat or call doesn't wait for them
   warmPassages();
-  // The Pre-Booking Master's passages (made once, then kept in the database), so no reply waits for them
-  warmPreBooking();
   // Ensis products, prices, solutions and FAQs, read now for the first question
   warmEnsisFacts();
   // The team Swati names when asked: the About Us page's, read now and every 10 minutes

@@ -256,7 +256,7 @@ const isPrivateHost = (host: string) =>
 const fetchPage = async (url: string) => {
   if (isPrivateHost(new URL(url).hostname)) throw new Error("Internal network addresses cannot be imported.");
   const res = await fetch(url, {
-    headers: { "User-Agent": "MokshaSarthiBot/1.0 (+https://ensis.in)" },
+    headers: { "User-Agent": "EnsisSwatiBot/1.0 (+https://ensis.in)" },
     signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`The page returned HTTP ${res.status}.`);

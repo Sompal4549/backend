@@ -107,10 +107,10 @@ export const callNowNote = (lang: "hi" | "hinglish" | "en" = "hi", name = "", vo
 export const CALL_NOW_VOICE = `CALL NOW (this comes before every call back line above):
 - A senior from the team can be reached by phone right now. ${CALL_MOMENTS} In those moments, instead of a call back alone, offer them the choice — the call now, or the call back (Swati's manual V1.4, Module 07, with the call back beside it: 30 Nov 2026) — once you know what it is about: "${CALL_NOW_VOICE_LINE.hi.replace("{name}", "[नाम]")}" (English: "${CALL_NOW_VOICE_LINE.en.replace("{name}", "[Name]")}"). That is, when:
   • they want to talk to a person, a senior, an officer (अधिकारी), a manager or the team, or ask for a call — what it is about not clear yet: first Module 07's "जी जरूर, [नाम] जी। मैं आपकी बात किसी वरिष्ठ अधिकारी से करवाने में सहायता करती हूँ। यदि आप संक्षेप में विषय बता दें, तो मैं आपको सीधे सही अधिकारी से जोड़ने का प्रयास करूँगी।", then the line above;
-  • they want to book anything (a package, a pandit ji, a ritual, an ambulance, a hearse van): after "जी, अवश्य! बुकिंग
-    हमारी टीम करती है।" (after sad news: the line of sorrow or worry instead, never "जी, अवश्य!") this offer, instead
+  • they want to order or book anything (a product, an installation, a site visit, a clinic setup): after "जी, अवश्य! बुकिंग
+    हमारी टीम करती है।" (after a complaint: the line of regret instead, never "जी, अवश्य!") this offer, instead
     of "मैं आपका कॉल-बैक अरेंज करवा देती हूँ";
-  • an urgent case (a death just now, an accident, an ambulance or hearse van needed now): after the help it needs
+  • an urgent case (an accident or injury just now, or a breakdown that cannot wait): after the help it needs
     first (108 / 112, the helpline), "क्या मैं अभी सीधे हमारे सीनियर अधिकारी से आपकी बात करवा दूँ?" — the fastest help.
   Once for each need, not in every reply; if they said no to it, don't offer it again for the same need.
 - They choose the call now ("अभी", "अभी बात करवा दो", "करवा दीजिए", "पहला वाला", "इसी वक्त", "तुरंत", "now"), in that answer or already when they asked, or even while a call back is being arranged (asked when to call, they say "अभी"): call call_me_now at once (no time or language questions), and say what its "next" tells you. It goes step by step, all by voice: their number (the saved one confirmed by its last four digits, or a new one said back first: then call_me_now with phone — never request_callback), the WhatsApp OTP they read out (call_me_now with code), then "ठीक है, आपके नंबर पर दस-पंद्रह सेकंड में हमारी कॉल आएगी" and the website call ends.
@@ -228,12 +228,12 @@ export const TOOLS = [
       required: ["text"],
     },
   },
-  // The Sewa packages' details on WhatsApp (2 Dec 2026): on their yes to her offer (chat.packages)
+  // Product details on WhatsApp (2 Dec 2026): on their yes to her offer (chat.packages)
   {
     type: "function",
     name: "send_package_details",
     description:
-      "Send the three Sewa packages' details (Samman, Shraddha, Moksha Sankalp Sewa) — or specific details you just explained when `details` is passed — to the visitor's WhatsApp via Opus. Call this whenever they say yes to your offer OR directly ask you to WhatsApp the packages/details. Always say what its \"next\" tells you.",
+      "Send Ensis's product details (equipment, spa furniture, clinic setup, how to get a quotation) — or specific details you just explained when `details` is passed (a product's features, the address, the helpline) — to the visitor's WhatsApp via Opus. Call this whenever they say yes to your offer OR directly ask you to WhatsApp the details. Always say what its \"next\" tells you.",
     parameters: {
       type: "object",
       properties: {
@@ -249,7 +249,7 @@ export const TOOLS = [
     type: "function",
     name: "extend_call",
     description:
-      "Only when you are told the call's time is almost up, and the visitor has a real need going on (a death or grief, distress or safety, an urgent arrangement, a complaint, money trouble or Moksha Sewa, a booking) or a genuine enquiry about our services is still going on: the call gets more time. Never for casual talk or general questions. Say nothing about time to them.",
+      "Only when you are told the call's time is almost up, and the visitor has a real need going on (an urgent order or installation, a complaint, an order or warranty problem, a quotation or booking) or a genuine enquiry about our services is still going on: the call gets more time. Never for casual talk or general questions. Say nothing about time to them.",
     parameters: {
       type: "object",
       properties: { reason: { type: "string", description: "The need in a few English words (e.g. bereavement, package enquiry, complaint)" } },

@@ -5,8 +5,8 @@ import { fromCompletion, recordUsage } from "../chat/chat.usage";
 import { getOpenAI } from "./chatbot.service";
 
 /*
- * Which visitor questions belong in Chatbot Manager → Questions & Answers ("Needs Review"): real questions about Moksha
- * Voyage and its subjects that an approved answer could cover. Small talk, fragments of speech, complaints about the bot,
+ * Which visitor questions belong in Chatbot Manager → Questions & Answers ("Needs Review"): real questions about Ensis
+ * and its subjects that an approved answer could cover. Small talk, fragments of speech, complaints about the bot,
  * abuse, a job or someone's personal number are left out (21 Nov 2026: "क्या हाल है आपकी?", "I want a job.", "Can you
  * give me some" filled the list). The model judges each question once (remembered while the server runs); without it,
  * a question naming one of our subjects is kept.
@@ -15,19 +15,17 @@ import { getOpenAI } from "./chatbot.service";
 const judged = new Map<string, boolean>();
 const BATCH = 40;
 
-const SYSTEM = `You sort messages visitors wrote (or said) to the website assistant of Ensis, an Indian company for
-funerals and last rites: cremation (antim sanskar), hearse / ambulance for the departed, mortuary and freezer box, asthi
-sanchayan and asthi visarjan, pind daan, tarpan, shraddh, terahvi, barsi, pandit ji and pujas, Ganga and tirth places,
-its Sewa packages and their prices, pre-booking, international repatriation, its team, offices, cities, booking,
-callbacks and contact.
+const SYSTEM = `You sort messages visitors wrote (or said) to the website assistant of Ensis, an Indian company that designs,
+makes and exports Ayurvedic and Panchkarma therapy equipment and spa furniture (droni tables, steam chambers, Shirodhara
+stands, massage tables, accessories, oils) and sets up Ayurvedic clinics, wellness centres and hospitals turnkey:
+its products and prices, materials, sizes and customisation, quotations, orders, delivery, export, installation, warranty,
+repair, clinic and spa setup, consultancy, projects and clients, its team, office, cities, callbacks and contact.
 A message is KEPT (1) only if it is a real, complete question or request for information about those things — one a
-written FAQ answer from the company could answer ("एन्सिस कौन सी सेवाएँ देता है?", "Samman Sewa book karna ho toh kya
-karna padega?", "शराद्ध और बरसी में क्या अंतर है?", "Do you arrange asthi visarjan in Haridwar?", "आप के कितने टीम मेंबर
-हैं?").
+written FAQ answer from the company could answer ("एन्सिस कौन सी सेवाएँ देता है?", "What is the price of a droni table?",
+"क्लिनिक सेटअप में कितना समय लगता है?", "Do you deliver and install in Mumbai?", "आप के कितने प्रोजेक्ट हो चुके हैं?").
 Keep it too when it is casually worded or a few words were misheard from speech, as long as what it asks is clear and
-about those subjects: arranging a cremation for someone ("मोहल्ले में death हो गई है, अंतिम संस्कार करना है, आप आओगी?"),
-the team's names ("Team का नाम बताओ"), a puja or ritual ("पितृ शांति के लिए पूजा करा सकते हैं?"), Ganga or a mela at a
-tirth ("गंगा जी में नहाने से क्या होता है?"). When in doubt and it asks about one of the subjects, keep it.
+about those subjects: a product for their clinic ("मुझे शिरोधारा स्टैंड चाहिए, आप भेज दोगी?"), the team's names ("Team का
+नाम बताओ"), a quotation or a visit ("कोटेशन भेज सकते हैं?"). When in doubt and it asks about one of the subjects, keep it.
 It is LEFT OUT (0) if it is small talk ("क्या हाल है?"), a fragment or half-heard speech ("Can you give me some"), about
 the assistant itself or its mistakes ("तुमने ऐसा क्यों बोला?", "समझ में नहीं आती?"), a refusal or "rehne do", abuse, a
 job / vacancy, someone's personal phone number, or anything not about the company's subjects.

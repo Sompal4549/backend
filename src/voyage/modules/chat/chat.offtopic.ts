@@ -306,7 +306,7 @@ export const isGeneralQuestion = (message: string, herLast = "", sessionId?: str
 
 // Her decline of one of these already said in this chat (the system, code, writing, or the firmer line)
 const DECLINE_SAID =
-  /सेवाओं\s+से\s+बाहर\s+है|sevaon\s+se\s+bahar\s+hai|outside\s+Moksha\s+Voyage's\s+services|निजी\s+सिस्टम,\s+पासवर्ड|Niji\s+system,\s+password|cannot\s+share\s+private\s+systems|कोडिंग\s+या\s+सॉफ़्टवेयर\s+बनाने|coding\s+ya\s+software\s+banane|can't\s+help\s+with\s+coding/i;
+  /सेवाओं\s+से\s+बाहर\s+है|sevaon\s+se\s+bahar\s+hai|outside\s+Ensis's\s+services|निजी\s+सिस्टम,\s+पासवर्ड|Niji\s+system,\s+password|cannot\s+share\s+private\s+systems|कोडिंग\s+या\s+सॉफ़्टवेयर\s+बनाने|coding\s+ya\s+software\s+banane|can't\s+help\s+with\s+coding/i;
 
 /**
  * Her line for an off-topic message caught in code: the line for its kind the first time, the firmer "repeat" line once the

@@ -58,16 +58,15 @@ export const visitorText = (lang: MessageLang, bot: string) =>
         callLabel: `${bot} को कॉल करें`,
         callNowLabel: `${bot} को अभी कॉल करें`,
         whatsappLabel: "WhatsApp पर लिखें",
-        // The Sewa packages' details (chat.packages): where the talk was, each package's points, the charges
+        // The details WhatsApp'd on request (chat.packages): where the talk was, the three product areas' points, the prices
         packageIntro: (where: "phone" | "call" | "chat") =>
-          `${where === "phone" ? "फ़ोन" : where === "call" ? "कॉल" : "चैट"} पर हुई बातचीत के अनुसार, आपने जिन पैकेज की जानकारी माँगी थी, उनका विवरण नीचे है।`,
-        sammanPoints: ["अंतिम संस्कार के दिन की ज़रूरी व्यवस्था", "सेवा टीम के साथ समन्वय"],
-        shraddhaPoints: ["अंतिम संस्कार के दिन सहायता", "अस्थि संचयन और कलश", "अस्थि विसर्जन के दिन सहायता", "10–13 दिन के क्रिया-कर्म की योजना", "अपग्रेडेड हर्स (अंतिम यात्रा वाहन)"],
-        sankalpPoints: ["पूरे 13 दिन के क्रिया-कर्म में सहायता", "भोज की व्यवस्था", "स्थल और अन्य व्यवस्थाओं का समन्वय", "ज़रूरत के अनुसार शहर के अंदर या हरिद्वार के लिए वाहन का समन्वय"],
-        // The three rates (the team's decision of 5 Dec 2026: the chat gives them, and so does this message)
+          `${where === "phone" ? "फ़ोन" : where === "call" ? "कॉल" : "चैट"} पर हुई बातचीत के अनुसार, आपने जिन प्रोडक्ट्स की जानकारी माँगी थी, उनका विवरण नीचे है।`,
+        sammanPoints: ["पंचकर्म ड्रोनी टेबल, स्टीम चैंबर, शिरोधारा स्टैंड और अन्य उपकरण", "बर्मा टीक की ठोस लकड़ी, 5 साल की स्ट्रक्चरल वारंटी"],
+        shraddhaPoints: ["स्पा मसाज टेबल, लाउंजर और ट्रॉली", "कंसल्टेशन और रिसेप्शन फर्नीचर", "ज़रूरत के अनुसार कस्टम डिज़ाइन"],
+        sankalpPoints: ["आयुर्वेदिक क्लिनिक, वेलनेस सेंटर और अस्पताल का टर्नकी सेटअप", "डिज़ाइन, उपकरण, इंस्टॉलेशन और प्रशिक्षण", "पूरे भारत में डिलीवरी, निर्यात भी"],
         packageCharges:
-          "• सम्मान सेवा — ₹29,999\n• श्रद्धा सेवा — ₹69,999\n• मोक्ष संकल्प सेवा — ₹1,49,999\nये संदर्भ दरें हैं। आपके शहर और चुनी हुई सेवाओं के अनुसार कुल रकम टीम लिखित कोटेशन में बताएगी: नीचे “WhatsApp पर लिखें” पर टैप करके पैकेज का नाम और अपना शहर बता दीजिए।",
-        packageUrgent: `अगर व्यवस्था तुरंत चाहिए, *${bot} को कॉल करें।*`,
+          "कीमत प्रोडक्ट, मात्रा और डिलीवरी के शहर पर निर्भर करती है। लिखित कोटेशन के लिए नीचे “WhatsApp पर लिखें” दबाकर प्रोडक्ट का नाम और अपना शहर बताइए। प्रोडक्ट्स: https://ensis.in/products",
+        packageUrgent: `अगर जानकारी तुरंत चाहिए, *${bot} को कॉल करें।*`,
       }
     : {
         thanks: "Thank you for reaching out to Ensis.",
@@ -88,24 +87,13 @@ export const visitorText = (lang: MessageLang, bot: string) =>
         callNowLabel: `Call ${bot} Now`,
         whatsappLabel: "Message us on WhatsApp",
         packageIntro: (where: "phone" | "call" | "chat") =>
-          `As discussed ${where === "phone" ? "on the phone" : where === "call" ? "on the call" : "in the chat"}, here are the details of the packages you asked about.`,
-        sammanPoints: ["Essential arrangements on the day of the cremation", "Coordination with the Sewa team"],
-        shraddhaPoints: [
-          "Support on the day of the cremation",
-          "Asthi sanchayan and kalash",
-          "Support on the day of asthi visarjan",
-          "Planning of the 10th–13th day rituals",
-          "Upgraded hearse (last-journey vehicle)",
-        ],
-        sankalpPoints: [
-          "Support through all 13 days of rituals",
-          "Bhoj (meal) arrangements",
-          "Coordination of the venue and other arrangements",
-          "Vehicle coordination within the city or to Haridwar, as needed",
-        ],
+          `As discussed ${where === "phone" ? "on the phone" : where === "call" ? "on the call" : "in the chat"}, here are the details of the products you asked about.`,
+        sammanPoints: ["Panchkarma droni tables, steam chambers, Shirodhara stands and other equipment", "Solid Burma teak wood, 5-year structural warranty"],
+        shraddhaPoints: ["Spa massage tables, loungers and trolleys", "Consultation and reception furniture", "Custom designs as needed"],
+        sankalpPoints: ["Turnkey setup of Ayurvedic clinics, wellness centres and hospitals", "Design, equipment, installation and training", "Delivery across India, and export"],
         packageCharges:
-          "• Samman Sewa — ₹29,999\n• Shraddha Sewa — ₹69,999\n• Moksha Sankalp Sewa — ₹1,49,999\nThese are reference rates. The total for your city and chosen services comes in the team's written quotation: tap “Message us on WhatsApp” below and tell us the package name and your city.",
-        packageUrgent: `If you need arrangements right away, *call ${bot}.*`,
+          "Prices depend on the product, quantity and delivery city. For a written quotation, tap “Message us on WhatsApp” below and tell us the product name and your city. Products: https://ensis.in/products",
+        packageUrgent: `If you need information right away, *call ${bot}.*`,
       };
 
 /** "• one\n• two": a package's points as WhatsApp lines */

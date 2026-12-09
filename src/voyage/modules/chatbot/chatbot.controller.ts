@@ -7,8 +7,7 @@ import asyncHandler from "../../utils/asyncHandler";
 import { ApiError } from "../../utils/ApiError";
 import { ApiResponse } from "../../utils/ApiResponse";
 import { env } from "../../config/env";
-import { getSettings as getTrainingSettings } from "../chat/chat.training";
-import { knowledgeFor } from "../chat/chat.preBooking";
+import { contextFor, getSettings as getTrainingSettings } from "../chat/chat.training";
 import type { WarningLines } from "../chat/chat.warnings";
 import { buildInstructions, withBotName } from "../chat/chat.prompt";
 import { fromCompletion, recordUsage } from "../chat/chat.usage";
@@ -404,8 +403,7 @@ export const draftAnswer = asyncHandler(async (req: Request, res: Response) => {
   const id = Number(req.body.id);
   const client = getOpenAI();
   if (!client) throw new ApiError(503, "OPENAI_API_KEY is not configured on the server.");
-  // (a question about pre-booking: drafted from the Pre-Booking Master, chat.preBooking)
-  const [{ ctx }, training] = await Promise.all([getBotContext("draft"), knowledgeFor([question, ...phrases].join("\n"))]);
+  const [{ ctx }, training] = await Promise.all([getBotContext("draft"), contextFor([question, ...phrases].join("\n"))]);
   const answers = (ctx.answers || []).filter((a) => !Number.isFinite(id) || a.id !== id);
   try {
     const response = await client.chat.completions.create(

@@ -52,8 +52,7 @@ import { notifyAssignment, routeEnquiry } from "./enquiryRouting.service";
 import ChatbotConfig from "../../models/chat/ChatbotConfig.model";
 import { toTenDigitMobile } from "./chat.schema";
 import ChatBlock from "../../models/chat/ChatBlock.model";
-import { contextFor, endingFor, getSettings as getTrainingSettings } from "./chat.training";
-import { knowledgeFor, searchWithPreBooking } from "./chat.preBooking";
+import { contextFor, endingFor, getSettings as getTrainingSettings, search as searchKnowledge } from "./chat.training";
 import { nameByModel } from "./chat.names";
 import { CALL_NOW_VOICE, callAvailable, callInstructions, callNowNote, endCall, EXTEND_MINUTES, extendCall, isLive, isRealName, openCall, pipelineAvailable, preparePipelineCall } from "./chat.call";
 import { callAllowedByBudget, extensionAllowedByBudget, generalAllowance, levelNow, typedGate, type BudgetLevel, type TypedGate } from "./chat.budget";
@@ -94,8 +93,8 @@ const HISTORY_LIMIT = 20;
 const WHATSAPP_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const DUPLICATE_ENQUIRY_MS = 24 * 60 * 60 * 1000;
 const CALLBACK_REPEAT_MS = 10 * 60 * 1000;
-const CHATBOT_SERVICE = "Chatbot (Sarthi)";
-const NO_QUESTION_PREFIX = "Started a chat with Sarthi on";
+const CHATBOT_SERVICE = "Chatbot (Swati)";
+const NO_QUESTION_PREFIX = "Started a chat with Swati on";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -673,7 +672,7 @@ export const resumeChat = asyncHandler(async (req: Request, res: Response) => {
 // ─── Contact details typed in the chat ───────────────────────────────────────
 
 /** "Call me" / "mujhe call karo" / "baat karni hai" / "फोन करें" … */
-// …and booking something, or an ambulance / a hearse van: the team does it on a call back
+// …and ordering or booking something: the team does it on a call back
 // The visitor's yes at the callback's review, and words that mean something should change instead
 const REVIEW_YES =
   /^(?:haan|haa|han|ha|hn|ji|jee|yes|yeah|yep|yup|ok|okay|okk|theek|thik|thick|sahi|avashya|awashya|avasya|aavashyak|bilkul|zaroor|jaroor|jarur|confirm|done|darj|kar\s*do|kardo|हाँ|हां|हा|जी|ठीक|सही|अवश्य|आवश्य|बिल्कुल|बिलकुल|ज़रूर|जरूर|कन्फर्म|दर्ज)(?![\p{L}\p{M}])/iu;
@@ -955,13 +954,11 @@ export const sendChatMessage = asyncHandler(async (req: Request, res: Response) 
      only if the reply does go to the model after all, see knowledge) */
   // (admin → Demo Bot: a typed message reached Swati)
   traceStep(sessionId, "chat", "message", message);
-  // (with the Pre-Booking Master's passages when it is about pre-booking, or follows talk of it: chat.preBooking)
-  const recentTalk = ((chat?.messages || []) as { content?: string }[]).slice(-4).map((m) => String(m.content || "")).join("\n");
-  let training: ReturnType<typeof knowledgeFor> | null = exactAnswer(message) ? null : knowledgeFor(message, recentTalk);
+  let training: ReturnType<typeof contextFor> | null = exactAnswer(message) ? null : contextFor(message);
   // The team's script for the feeling in it (AI Training → Emotions), only if the model answers: the same embedding
   let feelingsAsked: Promise<string> | null = null;
   const feelings = () => (feelingsAsked ||= emotionsFor(message).catch(() => ""));
-  const knowledge = () => (training ||= knowledgeFor(message, recentTalk));
+  const knowledge = () => (training ||= contextFor(message));
   // The word that makes it a question about Ensis or its subjects ("" for none)
   const ours = aboutOurSubjects(message);
   const { ctx, settings } = await getBotContext("live");
@@ -1087,7 +1084,7 @@ export const sendChatMessage = asyncHandler(async (req: Request, res: Response) 
   } catch (error: any) {
     logger.error(`Could not move the callback of chat ${sessionId} on: ${error?.message}`);
   }
-  /* The Sewa packages / requested details on WhatsApp (chat.packages): either continuing an offer/number turn OR handling
+  /* The product / requested details on WhatsApp (chat.packages): either continuing an offer/number turn OR handling
      a direct request ("mujhe yeah package whatsapp krdo", "details whatsapp pe bhejo") */
   let packages: PackageStep | undefined;
   if (!flow && !callTurn && !ongoing) {
@@ -1305,7 +1302,7 @@ export const sendChatMessage = asyncHandler(async (req: Request, res: Response) 
   // Text that could be the start of a marker is held back until it is clear, so the visitor never sees it.
   // …and the visitor's new name with [[NAME:…]] (saved below)
   const MARKERS = [NO_ANSWER_MARKER, GENERAL_MARKER, ABUSE_MARKER, CALL_OFFER_MARKER, CALL_NOW_ASK_MARKER, PACKAGE_OFFER_MARKER, NAME_MARKER_START];
-  // (our package names spelt right: "समन सेवा" → "सम्मान सेवा", 26 Nov 2026; "[नाम]" from the manual: their name, 28 Nov)
+  // ("[नाम]" from the manual: their name, 28 Nov)
   const theirName = { hi: who.nameHi, en: String(who.salutation || (who.name && who.name !== "Visitor" ? who.name : "")).trim().split(/\s+/)[0] || undefined };
   const unmarked = (text: string) =>
     fillName(
@@ -1426,7 +1423,7 @@ export const sendChatMessage = asyncHandler(async (req: Request, res: Response) 
             ...(festivalFacts(message) ? [{ role: "developer" as const, content: festivalFacts(message)! }] : []),
             // …and any other date they name ("बारह November"), passed or coming, worked out in code
             ...(dateFacts(message) ? [{ role: "developer" as const, content: dateFacts(message)! }] : []),
-            // About Ensis or its subjects (asthi visarjan, Ganga, a festival…), however indirectly: hers to answer
+            // About Ensis or its subjects (a droni table, Panchkarma…), however indirectly: hers to answer
             ...(ours ? [{ role: "developer" as const, content: ourSubjectNote(ours) }] : []),
             // A general question she may still answer (the check above): briefly, then back to our services, marked
             ...(generalNow && offStep === "answer"
@@ -2079,7 +2076,7 @@ const saveTurnNow = async (o: CallTurn): Promise<string> => {
   const { sessionId, role, heard, visitor, visitorName } = o;
   // Hindi (Swati's, spoken from Devanagari, and the visitor's, even when heard in Urdu letters) is shown and saved
   // as Hinglish in Roman letters (the website shows it the same way); the visitor's words misheard by the speech
-  // recognizer ("Mokshabij" for Ensis) are put right
+  // recognizer ("Ansys" or "NCS" for Ensis) are put right
   const text = role === "user" ? await fromSpeech(heard) : heard;
   if (role === "user") {
     // A mobile number / email said in the call is saved on the enquiry, as in the typed chat
@@ -2413,7 +2410,7 @@ export const runCallTool = async (
       output: { ok: false, call_now_off: true, next: `A call now isn't possible: ${why}. Say sorry in one line and offer a call back from the team instead (request_callback), or the 24×7 helpline.` },
     };
   }
-  // The Sewa packages' details on WhatsApp, on their yes to her offer (chat.packages): to their confirmed number
+  // The product details on WhatsApp, on their yes to her offer (chat.packages): to their confirmed number
   if (name === "send_package_details") {
     const said = args.phone ? toTenDigitMobile(String(args.phone)) : "";
     if (said && (!/^[6-9]\d{9}$/.test(said) || isFakeNumber(said)))
@@ -2444,7 +2441,7 @@ export const runCallTool = async (
     const l = step.last4 || "";
     const code = ` The code they read out: send_package_details with code. It hasn't come: send_package_details with resend true. They won't give it: say kindly that without it the details can't go on WhatsApp (it keeps their number safe), and name the package pages on our website instead.`;
     const next: Record<PackageStep["event"], string> = {
-      sent: `The details have just been sent on WhatsApp to the number ending in ${l}. Say: "जी, मैंने तीनों सेवा पैकेज की पूरी जानकारी आपके WhatsApp नंबर पर (जो ${l} पर खत्म होता है) भेज दी है। आप अपना WhatsApp चेक कर लीजिए। क्या आपको कोई और सहायता चाहिए?" (English: "I've sent the full details of all three Sewa packages to your WhatsApp ending in ${l}. Please check your WhatsApp, and let me know if you need any further help.")`,
+      sent: `The details have just been sent on WhatsApp to the number ending in ${l}. Say: "जी, मैंने एन्सिस के प्रोडक्ट्स की जानकारी आपके WhatsApp नंबर पर (जो ${l} पर खत्म होता है) भेज दी है। आप अपना WhatsApp चेक कर लीजिए। क्या आपको कोई और सहायता चाहिए?" (English: "I've sent the details to your WhatsApp ending in ${l}. Please check your WhatsApp, and let me know if you need any further help.")`,
       detail_sent: `The details have just been sent on WhatsApp to the number ending in ${l}. Say: "जी, मैंने यह जानकारी आपके WhatsApp नंबर पर (जो ${l} पर खत्म होता है) भेज दी है। आप अपना WhatsApp चेक कर लीजिए। क्या आपको कोई और सहायता चाहिए?" (English: "I've sent those details to your WhatsApp ending in ${l}. Please check your WhatsApp, and let me know if you need any further help.")`,
       already_sent: `They were already sent to the number ending in ${l} a little while ago: say they are already on their WhatsApp, please check it, and ask if they need any further help.`,
       send_failed: "The WhatsApp could not be sent right now. Say sorry in one line, and name the package pages on our website or offer a call back from the team. Never say it was sent.",
@@ -2460,17 +2457,12 @@ export const runCallTool = async (
     return { output: { ok: step.event === "sent" || step.event === "already_sent", step: step.event, next: next[step.event] } };
   }
   if (name === "search_knowledge") {
-    // (on pre-booking, the Pre-Booking Master's passages first: chat.preBooking)
-    const found = await searchWithPreBooking(String(args.query || "").slice(0, 300)).catch(() => []);
+    const found = await searchKnowledge(String(args.query || "").slice(0, 300)).catch(() => []);
     traceStep(sessionId, null, "knowledge", `${found.length} pieces found`);
-    const master = found.some((p) => p.source === "pre-booking");
     // Dates in them that are before today marked "(already passed)"
     return {
       output: {
         results: found.map((p) => ({ title: p.title, text: markPastDates(p.text) })),
-        ...(master
-          ? { note: "The Pre-Booking Master results are the team's approved pre-booking rules: on pre-booking they win over the other results and anything older you know. Say the general rule in plain words; the amount, approval, waiver or refund for a particular booking comes from the team in writing." }
-          : {}),
       },
     };
   }

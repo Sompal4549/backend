@@ -113,7 +113,7 @@ const envSchema = z.object({
   PLIVO_AUTH_TOKEN: z.string().optional(),
   // The Plivo number calls go out from (E.164, e.g. +918031931931)
   PLIVO_NUMBER: z.string().optional(),
-  // This backend's public HTTPS address (e.g. https://api.mokshavoyage.in): Plivo's webhooks and its audio WebSocket
+  // This backend's public HTTPS address (e.g. https://api.ensis.in): Plivo's webhooks and its audio WebSocket
   CALLING_PUBLIC_URL: z.string().optional(),
   // Record phone calls (the recording stays with Plivo; the admin plays it through this backend)
   CALLING_RECORD: z.enum(["true", "false"]).default("true"),
@@ -156,7 +156,7 @@ const envSchema = z.object({
   // without them the website picks up admin changes within its 60s cache window.
   FRONTEND_URL: z.string().optional(),
   REVALIDATE_SECRET: z.string().optional(),
-  // The live website's address (canonical URLs, SEO auto-generate), e.g. https://mokshavoyage.in
+  // The live website's address (canonical URLs, SEO auto-generate), e.g. https://ensis.in
   LIVE_SITE_URL: z.string().optional(),
   // Deploy hook that rebuilds the (statically exported) website after an SEO save, see utils/rebuildWebsite
   WEBSITE_BUILD_HOOK_URL: z.string().optional(),

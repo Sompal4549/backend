@@ -24,8 +24,8 @@ import { callingSettings } from "./calling.settings";
  */
 
 export const TUNES = [
-  // The music of mokshavoyage.in (frontend public/audio/background-music.mp3), the same on a call (27 Nov 2026)
-  { id: "website", name: "Website music — as on mokshavoyage.in" },
+  // The website music (the default), the same on a call (27 Nov 2026)
+  { id: "website", name: "Website music (default)" },
   { id: "tanpura", name: "Tanpura — a calm drone" },
   { id: "bells", name: "Temple bells — soft and sparse" },
   { id: "bansuri", name: "Bansuri — a slow flute tune" },

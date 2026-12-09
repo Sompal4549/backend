@@ -320,10 +320,10 @@ export const rulesText = async (): Promise<string> => {
   ].join("\n");
   const text = [
     rules.length
-      ? `INSTRUCTIONS FROM THE ${BRAND.toUpperCase()} TEAM (follow these; where they differ from the rules above, these win, but never invent facts, keep the rules on abuse, and say a line of sorrow only ONCE for a loss — in the reply where they first tell you of it, never again when the same death comes up later. Pre-booking is the one exception: there KNOWLEDGE → PRE-BOOKING and the Pre-Booking Master win over these, the team's decision of 5 Dec 2026):\n${rules.join("\n")}`
+      ? `INSTRUCTIONS FROM THE ${BRAND.toUpperCase()} TEAM (follow these; where they differ from the rules above, these win, but never invent facts, keep the rules on abuse, and say a line of sorrow only ONCE for a loss — in the reply where they first tell you of it, never again when the same death comes up later.):\n${rules.join("\n")}`
       : "",
     facts.length
-      ? `FACTS FROM THE ${BRAND.toUpperCase()} TEAM (true and current: use them when they help; on pre-booking, where one differs from KNOWLEDGE → PRE-BOOKING or the Pre-Booking Master, those win):\n${facts.join("\n")}`
+      ? `FACTS FROM THE ${BRAND.toUpperCase()} TEAM (true and current: use them when they help):\n${facts.join("\n")}`
       : "",
     contactRules(saved.contact),
     ending,

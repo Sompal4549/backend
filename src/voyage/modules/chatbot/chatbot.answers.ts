@@ -45,35 +45,39 @@ export const normalizeQuestion = (text: string) =>
     .filter((w) => w && !FILLER.has(w))
     .join(" ");
 
-/* The things a question is about, which an answer to another one would get wrong: packages, places, services, a price,
-   numbers. Each in Roman and Devanagari. */
+/* The things a question is about, which an answer to another one would get wrong: products, places, a price, numbers.
+   Each in Roman and Devanagari. */
 const THINGS: [string, RegExp][] = [
-  ["samman", /samm?aa?n|सम्मान/],
-  ["shraddha-sewa", /shraddh?a\s*sew|श्रद्धा\s*सेवा/],
-  ["sankalp", /sankalp|संकल्प/],
-  ["shraddh", /shra+d+h(?!a\s*sew)|श्राद्ध/],
-  ["pind", /pind|पिंड|पिण्ड/],
-  ["tarpan", /tarpan|तर्पण/],
-  ["terahvi", /terahv|terhv|तेरहव/],
-  ["barsi", /barsi|बरसी/],
-  ["asthi", /asthi|अस्थि/],
-  ["ambulance", /ambulance|एम्बुलेंस|एंबुलेंस/],
-  ["hearse", /hearse|shav\s*vahan|शव\s*वाहन/],
-  ["freezer", /freezer|फ्रीज़र|फ्रीजर/],
-  ["pandit", /pandit|पंडित|purohit|पुरोहित/],
-  ["prebooking", /pre-?\s*book|pre-?\s*plan|advance\s*plan|प्री-?\s*बुक|एडवांस/],
-  ["repatriation", /repatriat|international|videsh|विदेश/],
-  ["price", /price|cost|charge|rate|kitn[aei]\s*(?:ka|ki|ke|paisa|rupa|kharch)|kharch|paisa|rupa|fees?\b|दाम|कीमत|खर्च|कितने\s*का|कितने\s*की|चार्ज|रेट|पैस|रुपय/],
-  ["haridwar", /haridwar|हरिद्वार/],
-  ["varanasi", /varanasi|banaras|benaras|kashi|वाराणसी|बनारस|काशी/],
-  ["prayagraj", /prayagraj|allahabad|sangam|प्रयागराज|इलाहाबाद|संगम/],
-  ["gaya", /gaya\s*ji|gaya\s*(?:mein|me|main)\b|bodh\s*gaya|गया\s*जी|गया\s*में/],
-  ["rishikesh", /rishikesh|ऋषिकेश/],
+  ["droni", /droni|dron[ie]\b|द्रोणी|ड्रोनी/],
+  ["shirodhara", /shirodhara|shirodhra|शिरोधारा/],
+  ["steam", /steam|स्टीम|भाप|sweda?n|स्वेदन/],
+  ["sauna", /sauna|सौना|सॉना/],
+  ["massage-table", /massage\s*(?:table|bed)|therapy\s*table|मसाज\s*(?:टेबल|बेड)|थेरेपी\s*टेबल/],
+  ["chair", /chair|stool|कुर्सी|स्टूल/],
+  ["trolley", /trolley|ट्रॉली/],
+  ["oil", /\boils?\b|तेल|diffuser|burner/],
+  ["lamp", /lamp|deepam|diya|दीपम|लैंप/],
+  ["nasya", /nasya|नस्य/],
+  ["basti", /basti|बस्ती/],
+  ["clinic", /clinic|क्लिनिक|hospital|अस्पताल|wellness\s*cent|resort|setup|set\s*up|turnkey|टर्नकी/],
+  ["warranty", /warranty|guarantee|वारंटी|गारंटी/],
+  ["delivery", /deliver|dispatch|shipping|डिलीवरी|डिस्पैच/],
+  ["install", /install|इंस्टॉल/],
+  ["export", /export|abroad|international|videsh|निर्यात|एक्सपोर्ट|विदेश/],
+  ["gst", /\bgst\b|जीएसटी/],
+  ["quotation", /quot|कोटेशन/],
+  ["price", /price|cost|charge|rate|kitn[aei]\s*(?:ka|ki|ke|paisa|rupa|kharch)|kharch|paisa|rupa|fees?\b|दाम|कीमत|खर्च|कितन/],
   ["delhi", /delhi|dilli|दिल्ली|ncr/],
   ["ghaziabad", /ghaziabad|गाज़ियाबाद|गाजियाबाद/],
   ["noida", /noida|नोएडा/],
-  ["london", /london|\buk\b|britain|लंदन|यूके/],
-  ["visakhapatnam", /visakhapatnam|vizag|विशाखापत्तनम/],
+  ["mumbai", /mumbai|bombay|मुंबई/],
+  ["bengaluru", /bengaluru|bangalore|बेंगलुरु|बैंगलोर/],
+  ["kerala", /kerala|kochi|केरल|कोच्चि/],
+  ["hyderabad", /hyderabad|हैदराबाद/],
+  ["chennai", /chennai|चेन्नई/],
+  ["kolkata", /kolkata|calcutta|कोलकाता/],
+  ["pune", /\bpune\b|पुणे/],
+  ["jaipur", /jaipur|जयपुर/],
 ];
 const thingsIn = (text: string) => {
   const t = String(text || "").toLowerCase();
@@ -375,12 +379,13 @@ export const askedQuestions = async (knownTexts: string[], dismissedKeys: string
 /** The Q&A topic a question most likely belongs to (as the admin's review queue guesses it) */
 export const topicOf = (question: string) => {
   const t = question.toLowerCase();
-  if (/passed away|expired|death|died|guzar|nidhan|dehant|urgent|emergency|turant|देहांत|निधन/.test(t)) return "Immediate Help";
-  if (/package|sewa|samman|sankalp|price|cost|kitna|पैकेज|सेवा|कितना/.test(t)) return "Products & Pricing";
-  if (/pre-?book|advance|pre-?plan/.test(t)) return "Pre-Booking";
-  if (/repatriat|international|abroad|videsh|\buk\b|london|airline|flight|विदेश/.test(t)) return "Delivery & Export";
-  if (/asthi|visarjan|pind|tarpan|shra(d|dd)h|terahvi|barsi|pandit|puja|pooja|ritual|bhoj|अस्थि|पिंड|श्राद्ध|पंडित|पूजा/.test(t)) return "Therapies";
-  if (/cremat|antim|sanskar|funeral|mortuary|freezer|ambulance|hearse|transport|अंतिम|संस्कार|एम्बुलेंस/.test(t)) return "Clinic Setup";
+  if (/urgent|emergency|turant|abhi madad|immediate|jaldi|तुरंत/.test(t)) return "Immediate Help";
+  if (/quote|quotation|price|cost|kitna|rate|daam|kimat|कोटेशन|कीमत|कितना/.test(t)) return "Products & Pricing";
+  if (/install|installation|warranty|service|repair|support|वारंटी|इंस्टॉल/.test(t)) return "Installation & Support";
+  if (/clinic|setup|set up|hospital|wellness|resort|turnkey|क्लिनिक|अस्पताल|टर्नकी/.test(t)) return "Clinic Setup";
+  if (/export|abroad|international|deliver|dispatch|shipping|विदेश|डिलीवरी/.test(t)) return "Delivery & Export";
+  if (/furniture|spa|chair|bed|massage|table|stool|फर्नीचर|मसाज|टेबल/.test(t)) return "Spa Furniture";
+  if (/panchakarma|panchkarma|droni|shirodhara|steam|nasya|basti|equipment|पंचकर्म|द्रोणी|शिरोधारा/.test(t)) return "Panchakarma Equipment";
   return "General Information";
 };
 

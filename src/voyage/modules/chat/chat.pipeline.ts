@@ -220,7 +220,7 @@ const TIME_NOTE_SECONDS = 180;
 const TIME_ALMOST_UP = (seconds: number) => {
   const minutes = Math.max(1, Math.round(seconds / 60));
   return `THE CALL'S TIME IS ALMOST UP (about ${minutes} minute${minutes > 1 ? "s" : ""} left; Swati's Module 31). Never mention time, limits or cost to them. Decide by what this conversation is about:
-- A real need going on (a death or grief, distress or safety, an urgent arrangement, a complaint, money trouble or Moksha Sewa, a booking), or a genuine enquiry about our services still going on: call extend_call in this reply (the need in a few words) and carry on helping as before.
+- A real need going on (an urgent order or installation, a complaint, an order or warranty problem, a quotation or booking), or a genuine enquiry about our services still going on: call extend_call in this reply (the need in a few words) and carry on helping as before.
 - Only casual talk or general questions: don't extend. If you haven't yet, ask once whether anything important remains ("अच्छा {name} जी, उम्मीद है हमारी बातचीत उपयोगी रही। एन्सिस से जुड़ी कोई जरूरी बात बाकी है तो बता दीजिएगा।"); if nothing does, the natural farewell ("अच्छा जी, फिर कभी बात करेंगे। जब भी एन्सिस से जुड़ी सहायता चाहिए, बेझिझक संपर्क कीजिएगा। अपना ख्याल रखिएगा। नमस्ते।") and end_conversation.`;
 };
 
@@ -345,7 +345,7 @@ const SAY_ALOUD_ALWAYS = /\b(?:108|112)\b|ambulance|emergency|एम्बुल
 const WRITTEN_FOR_YOU =
   "DETAILS IN THIS CALL: show_in_chat isn't available. Answer in plain spoken sentences (no lists, no '- ' bullets, no numbering): a long answer is put on the visitor's screen for you, and they are told so. Never say yourself that something is written or shown on the screen. An answer about several things (the packages, services, steps, documents) begins with ONE short sentence that names them all — e.g. \"प्री-बुकिंग के तीन पैकेज हैं — सम्मान सेवा, श्रद्धा सेवा और मोक्ष संकल्प सेवा।\" — and only then their details, each in a sentence of its own.";
 /* A long answer's first sentence, as said before the rest goes on the screen: itself when short; a list's opening and
-   the names it lists ("…तीन पैकेज हैं: सम्मान सेवा, श्रद्धा सेवा और मोक्ष संकल्प सेवा।"); else its first clause */
+   the names it lists ("…हमारे प्रोडक्ट्स हैं: पंचकर्म उपकरण, स्पा फर्नीचर और क्लिनिक सेटअप।"); else its first clause */
 const OVERVIEW_WORDS = 30;
 const spokenOverview = (first: string, english: boolean) => {
   const sentence = first.trim();
@@ -374,10 +374,10 @@ const spokenOverview = (first: string, english: boolean) => {
 const READ_BACK_NUMBER = /(?:नंबर|number)\D{0,12}([6-9]\d{9})\D{0,24}(?:सही|right|correct)/i;
 const WHATSAPP_ASK = /whats\s*app|व्हाट्स\s*ए?प|व्हाट्सऐप|व्हाट्सअप|वॉट्स\s*ऐप|वॉट्सऐप|वाट्सएप|वाट्सऐप/i;
 const SEND_ON_WHATSAPP = (phone: string) =>
-  `THEY ASKED FOR THE DETAILS ON WHATSAPP and have just said yes to their number ${phone}. Call send_package_details now with phone "${phone}" (with details: a short text of what you explained, when what they asked for wasn't the Sewa packages). Then say what its "next" tells you. Do NOT offer the call now or a call back instead.`;
+  `THEY ASKED FOR THE DETAILS ON WHATSAPP and have just said yes to their number ${phone}. Call send_package_details now with phone "${phone}" (with details: a short text of what you explained, when what they asked for wasn't the general product details). Then say what its "next" tells you. Do NOT offer the call now or a call back instead.`;
 // (their yes to the number, anywhere in their words; and their "it's wrong")
-const NUMBER_RIGHT = /सही|ठीक|correct|right|हाँ|हां|बिल्कुल|बिलकुल|(?:yes|haan|han|sahi|theek|thik|bilkul)/iu;
-const NUMBER_WRONG = /गलत|ग़लत|wrong|galat/iu;
+const NUMBER_RIGHT = /सही|ठीक|correct|right|हाँ|हां|बिल्कुल|बिलकुल|\b(?:yes|haan|han|sahi|theek|thik|bilkul)\b/iu;
+const NUMBER_WRONG = /गलत|ग़लत|wrong|\bgalat\b/iu;
 const WHATSAPP_NUMBER_AGAIN = (phone: string) =>
   `THEY ASKED FOR THE DETAILS ON WHATSAPP and you read back their number ${phone}, but their answer isn't clear (it may have been misheard). Only ask once more, in one short line, whether the number is right, for example: "माफ़ कीजिए, ठीक से सुनाई नहीं दिया। क्या आपका नंबर ${phone} सही है?". Do NOT offer the call now, a call back or to connect them with the team.`;
 const ALREADY_GAVE =
@@ -405,7 +405,7 @@ const numberInCall = (history: ChatCompletionMessageParam[]) => {
   return { phone: "", confirmed: false };
 };
 const SEND_KNOWN_ON_WHATSAPP = (phone: string) =>
-  `THEY WANT THE DETAILS ON WHATSAPP and already gave and confirmed their number ${phone} in this call: never ask for their number again. Call send_package_details now with phone "${phone}" (with details: a short text of what you explained, when what they asked for wasn't the Sewa packages). Then say what its "next" tells you. Do NOT offer the call now or a call back.`;
+  `THEY WANT THE DETAILS ON WHATSAPP and already gave and confirmed their number ${phone} in this call: never ask for their number again. Call send_package_details now with phone "${phone}" (with details: a short text of what you explained, when what they asked for wasn't the general product details). Then say what its "next" tells you. Do NOT offer the call now or a call back.`;
 const NUMBER_KNOWN = (phone: string) =>
   `THEY WANT THE DETAILS ON WHATSAPP and gave their number ${phone} in this call already: never ask for their number again. Say only: "जी, आपका नंबर ${phone} है, सही है? मैं उसी पर भेज देती हूँ।" Do NOT offer the call now or a call back.`;
 const AFTER_WHATSAPP =
@@ -528,9 +528,9 @@ const CASUAL_START = /^(?:अरे(?:\s*रे)?|अच्छा(?:\s*जी)?|
 /* The greeting opens a conversation and is said for her (the website's welcome, AI Training's greeting): a reply of
    hers never opens with it (19 Nov 2026, in a call carried on from before: "नमस्ते। आगामी त्यौहारों में…").
    Her farewell (the ending, closing with "नमस्ते।") is another line, and stays. */
-const GREETING_AGAIN = /^(नमो\s*गंगे\s*नमस्कार|namo\s*gange\s*namaskar)([\s,]+[\p{L}\p{M}]+(\s+[\p{L}\p{M}]+)?\s+(जी|ji))?[\s,।.!]*/iu;
+const GREETING_AGAIN = /^(नमस्ते|नमस्कार|namaste|namaskar)([\s,]+[\p{L}\p{M}]+(\s+[\p{L}\p{M}]+)?\s+(जी|ji))?[\s,।.!]*/iu;
 // …her goodbye already said (anywhere but the start of the reply: there it is the greeting)
-const FAREWELL_SAID = /नमो\s*गंगे\s*(?:नमस्ते|नमस्कार)|namo\s*gange\s*(?:namaste|namaskar)/iu;
+const FAREWELL_SAID = /अपना\s*ख्याल\s*रखिएगा|take\s*care/iu;
 let linesMade = false;
 const ECHO_SHARE = 0.6; // words heard while Swati speaks that are mostly hers are her voice coming back
 // If Deepgram never says the visitor has finished (no speech_final / UtteranceEnd), their turn ends this long after the
@@ -552,7 +552,7 @@ const brandHeard = (text: string) => text.replace(BRAND_HI, "एन्सिस"
    she didn't understand; only "मोक्ष बताओ क्या है" was answered): its name, a word like it, "आपकी कंपनी" or "आप" right
    before "क्या करती है" / "करती क्या है" */
 const WHAT_WE_DO =
-  /(?<![\p{L}\p{M}])(?:एन्सिस|एनसिस|इनसिस|एन्सीस|एनसीएस|ensis|ncs|n\s?sis|मोक्ष|मोक्षा|मोक्स|मोक्श|मुक्ष|मुक्षा|मुख्य|मौका|मोका|वॉयेज|वॉयज|वोयेज|वाइस|वायस|वॉइस|कंपनी|कम्पनी|संस्था|आप|आपकी|आपका|आपलोग|moksha?|moksh|mukhya|voyage|voice|company|aap|aapki)(?:\s+\S+){0,2}\s+(?:क्या\s+(?:करती|करता|करते|करतीं)|करती\s+क्या|करते\s+क्या|करता\s+क्या|का\s+काम\s+क्या|kya\s+(?:karti|karta|karte)|karti\s+kya|karte\s+kya)(?![\p{L}\p{M}])|\bwhat\s+(?:do|does)\s+(?:you|moksha(?:\s+voyage)?|your\s+company)\s+do\b/iu;
+  /(?<![\p{L}\p{M}])(?:एन्सिस|एनसिस|इनसिस|एन्सीस|एनसीएस|ensis|ncs|n\s?sis|कंपनी|कम्पनी|संस्था|आप|आपकी|आपका|आपलोग|company|aap|aapki)(?:\s+\S+){0,2}\s+(?:क्या\s+(?:करती|करता|करते|करतीं)|करती\s+क्या|करते\s+क्या|करता\s+क्या|का\s+काम\s+क्या|kya\s+(?:karti|karta|karte)|karti\s+kya|karte\s+kya)(?![\p{L}\p{M}])|\bwhat\s+(?:do|does)\s+(?:you|moksha(?:\s+voyage)?|your\s+company)\s+do\b/iu;
 const WHAT_WE_DO_NOTE =
   "THEY ASKED WHAT ENSIS DOES (however their words came out — the name is often misheard on a call): answer exactly that, in two or three short sentences — what Ensis is and its main services — and ask what they need. Never say you didn't understand.";
 const QUICK_END_MS = 500;
@@ -1668,7 +1668,7 @@ class PipelineCall {
 
     // A short line of her own ("जी।", "एक मिनट…"), in Hindi or English, never right after a tool's result
     const lastWords = String([...this.history].reverse().find((m) => m.role === "user")?.content ?? "");
-    // About Ensis or its subjects (asthi visarjan, Ganga, a mela…): hers to answer (see aboutOurSubjects)
+    // About Ensis or its subjects (a droni table, Panchkarma…): hers to answer (see aboutOurSubjects)
     // (what Ensis does, however its name came out: ours too — WHAT_WE_DO)
     const asksWhatWeDo = WHAT_WE_DO.test(lastWords);
     const ours = aboutOurSubjects(lastWords) || (asksWhatWeDo ? "Ensis" : "");
@@ -2247,7 +2247,7 @@ class PipelineCall {
                 ...(festivalFacts(lastWords) ? [festivalFacts(lastWords)!] : []),
                 // …and any other date they named ("बारह November"), passed or coming, worked out in code
                 ...(dateFacts(lastWords) ? [dateFacts(lastWords)!] : []),
-                // About Ensis or its subjects (asthi visarjan, Ganga, a festival…), however indirectly: hers to answer
+                // About Ensis or its subjects (a droni table, Panchkarma…), however indirectly: hers to answer
                 ...(ours ? [ourSubjectNote(ours)] : []),
                 ...(asksWhatWeDo ? [WHAT_WE_DO_NOTE] : []),
                 ...(this.options.website && !fixed ? [WRITTEN_FOR_YOU] : []),
