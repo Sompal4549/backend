@@ -271,7 +271,7 @@ const NOT_NAME_WORDS = new Set(
 const nameSaid = (words: string) => {
   const said = words.trim().replace(/[।.!,]+$/u, "").trim();
   for (const pattern of NAME_SAID) {
-    const name = said.match(pattern)?.[1]?.replace(/\s+(?:जी|ji|jee)$/iu, "").trim();
+    const name = said.match(pattern)?.[1]?.replace(AFTER_NAME, "").trim();
     if (!name) continue;
     const parts = name.split(/\s+/);
     if (parts.length <= 3 && parts.every((w) => /^[\p{L}\p{M}]+$/u.test(w) && !NOT_NAME_WORDS.has(w.toLowerCase())) && isRealName(name)) return name;
@@ -297,7 +297,7 @@ const BEFORE_NAME =
   /^(?:(?:हाँ|हां|हा|जी|हाँजी|हांजी|हम्म|ओके|अच्छा|हेलो|हैलो|हलो|नमस्ते|नमस्कार|yes|yeah|haan|han|ha|ji|jee|ok|okay|hello|hi|namaste|namaskar)[,\s]+)+/iu;
 const SELF = /^(?:मैं|मै|main|mai|i\s+am|i'm|im|it'?s|its|this\s+is)\s+/iu;
 const AFTER_NAME =
-  /(?:\s+(?:मेरा\s+)?नाम\s+(?:है|हैं)(?:\s+मेरा)?|\s+(?:is\s+)?my\s+name|\s+(?:mera\s+)?naam\s+(?:hai|h)(?:\s+mera)?|\s+(?:है|हैं|हूँ|हूं|हु|जी|ji|jee|here|speaking|hoon|hun|hu|hai|h))+$/iu;
+  /(?:\s+(?:मेरा\s+)?नाम\s+(?:है|हैं)(?:\s+मेरा)?|\s+(?:is\s+)?my\s+name|\s+(?:mera\s+)?naam\s+(?:hai|h)(?:\s+mera)?|\s+नाम(?:े|\s+से)?|\s+naam(?:e|\s+se)?|\s+(?:है|हैं|हूँ|हूं|हु|जी|ji|jee|here|speaking|hoon|hun|hu|hai|h))+$/iu;
 const nameCore = (words: string) =>
   words
     .trim()
@@ -1221,6 +1221,9 @@ class PipelineCall {
   private isOnlyName(text: string): Promise<boolean | null> {
     const known = this.nameChecks.get(text);
     if (known) return known;
+    /* Just asked their name and they said one clean word ("चारू"): it is their name, with no model check (that cost up to
+       1.5 s before she answered; the words that are no name, cities and products are in the stop list) */
+    if (this.nameAsked && /^[\p{L}\p{M}]{2,14}$/u.test(text) && !notAName(text) && isRealName(text)) return Promise.resolve(true);
     const check = nameByModel(text, { justAsked: this.nameAsked, sessionId: this.sessionId });
     this.nameChecks.set(text, check);
     if (this.nameChecks.size > 20) this.nameChecks.delete(this.nameChecks.keys().next().value as string);
@@ -1425,7 +1428,7 @@ class PipelineCall {
     const nameOnly = Boolean(spokenName);
     // …unless Deepgram wrote it in Devanagari already ("चारू"): taken as it is, her answer ~0.5 s sooner
     // (only when Deepgram was sure of it: "चारू" was written "चारुफ" by Deepgram, 12 Dec 2026; Sarvam writes it right)
-    const devanagariName = nameOnly && /[ऀ-ॿ]/.test(heard) && !/[ঀ-ൿa-z]/i.test(heard) && (!words.length || sureOf(words) >= 0.9);
+    const devanagariName = nameOnly && /[ऀ-ॿ]/.test(heard) && !/[ঀ-ൿa-z]/i.test(heard) && (!words.length || sureOf(words) >= 0.75);
     // Deepgram sure enough of its words (the phone): taken as they are, without waiting for Sarvam. Never a number
     // (a mobile number, a date): one digit heard wrong matters, so Sarvam writes it down as before
     /* Called by name for one of her fixed lines (3-way call), or only checking she is there ("स्वाति, सुन रही हो?"):

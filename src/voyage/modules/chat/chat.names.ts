@@ -32,6 +32,9 @@ const NOT_NAME_WORDS = (
   "किंग क्वीन बॉस डॉन ब्रो हवस चड्डी चड्ढी कच्छा कुत्ता कुत्ते कमीना पागल गधा उल्लू सूअर " +
   // death, or an animal said as an insult, is no one's name (4 Dec 2026: "सीधे मौत", "…bola na bhains")
   "मौत मृत्यु मुर्दा लाश भैंस भैंसा गधा गधे सूअर " +
+  // where they are or what they ask about, not who they are
+  "नाम नामे दिल्ली मुंबई जयपुर गाज़ियाबाद गाजियाबाद नोएडा पुणे कोलकाता चेन्नई बेंगलुरु हैदराबाद लखनऊ पंचकर्म शिरोधारा ड्रोनी द्रोणी क्लिनिक स्पा प्रोडक्ट प्रोडक्ट्स फर्नीचर टेबल अस्पताल " +
+  "naam name delhi mumbai jaipur ghaziabad noida pune kolkata chennai bengaluru bangalore hyderabad lucknow panchkarma panchakarma shirodhara droni clinic spa product products furniture table hospital " +
   // …in Roman letters (Hinglish)
   "maut mrityu murda laash lash bhains bhainsa gadha gadhe suar " +
   "main mai mera meri mere mujhe mujhko hum humko hamko humein hume hamara hamari hamare tum tumko tumhe tera aap aapko aapka " +
