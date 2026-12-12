@@ -1424,7 +1424,8 @@ class PipelineCall {
        their name (tellName), so this only gets the spelling right. */
     const nameOnly = Boolean(spokenName);
     // …unless Deepgram wrote it in Devanagari already ("चारू"): taken as it is, her answer ~0.5 s sooner
-    const devanagariName = nameOnly && /[ऀ-ॿ]/.test(heard) && !/[ঀ-ൿa-z]/i.test(heard);
+    // (only when Deepgram was sure of it: "चारू" was written "चारुफ" by Deepgram, 12 Dec 2026; Sarvam writes it right)
+    const devanagariName = nameOnly && /[ऀ-ॿ]/.test(heard) && !/[ঀ-ൿa-z]/i.test(heard) && (!words.length || sureOf(words) >= 0.9);
     // Deepgram sure enough of its words (the phone): taken as they are, without waiting for Sarvam. Never a number
     // (a mobile number, a date): one digit heard wrong matters, so Sarvam writes it down as before
     /* Called by name for one of her fixed lines (3-way call), or only checking she is there ("स्वाति, सुन रही हो?"):
