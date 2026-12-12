@@ -7,7 +7,7 @@ import { fromCompletion, recordUsage } from "./chat.usage";
 
 /*
  * Is it someone's name? (2 Dec 2026: "So imagine kariye", "Aa chaliye", "Bole ki", "Humko ek", "Badhiya badhiya", "Hawas",
- * "Chaddi Sultan", "King", "Swrvices" and "Swati" were saved as visitors' names — half a sentence cut at a pause in a
+ * "Chaddi Sultan", "King", "Swrvices" and "Shilpa Sharma" were saved as visitors' names — half a sentence cut at a pause in a
  * call, an everyday word, a rude word or a joke, a typo, her own name.) A quick look first (looksLikeName: no model, for
  * the call's early look at Deepgram's words); a bare answer is then put to the model (nameByModel) before it is saved.
  */
@@ -34,7 +34,7 @@ const NOT_NAME_WORDS = (
   "मौत मृत्यु मुर्दा लाश भैंस भैंसा गधा गधे सूअर " +
   // where they are or what they ask about, not who they are
   "नाम नामे दिल्ली मुंबई जयपुर गाज़ियाबाद गाजियाबाद नोएडा पुणे कोलकाता चेन्नई बेंगलुरु हैदराबाद लखनऊ पंचकर्म शिरोधारा ड्रोनी द्रोणी क्लिनिक स्पा प्रोडक्ट प्रोडक्ट्स फर्नीचर टेबल अस्पताल " +
-  "naam name delhi mumbai jaipur ghaziabad noida pune kolkata chennai bengaluru bangalore hyderabad lucknow panchkarma panchakarma shirodhara droni clinic spa product products furniture table hospital " +
+  "tell about me can give show please want need naam name delhi mumbai jaipur ghaziabad noida pune kolkata chennai bengaluru bangalore hyderabad lucknow panchkarma panchakarma shirodhara droni clinic spa product products furniture table hospital " +
   // …in Roman letters (Hinglish)
   "maut mrityu murda laash lash bhains bhainsa gadha gadhe suar " +
   "main mai mera meri mere mujhe mujhko hum humko hamko humein hume hamara hamari hamare tum tumko tumhe tera aap aapko aapka " +
@@ -76,7 +76,7 @@ const VERB_END = /(?:िए|िये|इए|इये|िएगा|ियेग
 // through others)
 let botNames: Set<string> | null = null;
 const botNamesSet = () =>
-  (botNames ||= new Set([BOT_NAME, BOT_NAME_HI, "saumya", "soumya", "somya", "सोम्या", "सोमिया", "सौम्य", "सोमया"].filter(Boolean).map(keyOf)));
+  (botNames ||= new Set([BOT_NAME, BOT_NAME_HI, ...BOT_NAME.split(" ").slice(0, 1), ...BOT_NAME_HI.split(" ").slice(0, 1), "swati", "स्वाति", "saumya", "soumya", "somya", "सोम्या", "सोमिया", "सौम्य", "सोमया"].filter(Boolean).map(keyOf)));
 
 const wordsOf = (text: string) =>
   text
@@ -98,10 +98,10 @@ export const looksLikeName = (text: string): boolean => {
   return !isObscene(text) && !isAbusive(text);
 };
 
-/** Her own name said alone ("स्वाति?", "Swati"): they are calling her, not telling theirs */
+/** Her own name said alone ("शिल्पा शर्मा?", "Shilpa Sharma"): they are calling her, not telling theirs */
 export const isBotName = (text: string) => {
   const words = wordsOf(text);
-  return words.length === 1 && botNamesSet().has(keyOf(words[0]));
+  return (words.length === 1 && botNamesSet().has(keyOf(words[0]))) || keyOf(words.join(" ")) === keyOf(BOT_NAME) || keyOf(words.join(" ")) === keyOf(BOT_NAME_HI);
 };
 
 export const NAME_CHECK =
@@ -135,4 +135,13 @@ export const nameByModel = async (text: string, opts: { justAsked?: boolean; ses
       .catch(() => null),
     new Promise<null>((resolve) => setTimeout(() => resolve(null), NAME_MODEL_MS)),
   ]);
+};
+
+/** Is this the name they gave when asked? One clean word (not an everyday, rude or bot word) is taken at once; anything
+    else is put to the model (no answer in time: taken). One rule for the call's early look and for update_visitor, which
+    disagreed: she thanked them by name, then said the name wasn't right (12 Dec 2026, "जारू"). */
+export const isNameAnswer = async (text: string, opts: { sessionId?: string | null } = {}): Promise<boolean> => {
+  const said = text.trim();
+  if (/^[\p{L}\p{M}]{2,14}$/u.test(said) && looksLikeName(said) && !isBotName(said)) return true;
+  return (await nameByModel(said, { ...opts, justAsked: true })) !== false;
 };

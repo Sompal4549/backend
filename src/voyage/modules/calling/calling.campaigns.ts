@@ -1,6 +1,6 @@
 /*
  * AI Calling — bulk calling (admin → AI Calling → Bulk Calling) and API keys.
- * A campaign is a list of people Swati calls, a few at a time, only between its calling hours (IST), trying again
+ * A campaign is a list of people Shilpa Sharma calls, a few at a time, only between its calling hours (IST), trying again
  * later when someone doesn't answer. Only for people who asked Ensis for help or are customers (TRAI).
  */
 import { createHash, randomBytes } from "crypto";
@@ -148,7 +148,7 @@ const csvCell = (value: unknown) => {
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
-/** The list's results as CSV: each person, how their call went, its length and Swati's summary */
+/** The list's results as CSV: each person, how their call went, its length and Shilpa Sharma's summary */
 export const exportCampaign = async (id: string) => {
   const campaign = mongoose.isValidObjectId(id) ? await CallCampaign.findById(id).lean<any>() : null;
   if (!campaign) throw ApiError.notFound("List not found");

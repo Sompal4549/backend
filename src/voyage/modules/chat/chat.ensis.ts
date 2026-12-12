@@ -1,5 +1,5 @@
 /**
- * What Swati knows about Ensis and how she behaves. Edit the text inside the backticks to change facts.
+ * What Shilpa Sharma knows about Ensis and how she behaves. Edit the text inside the backticks to change facts.
  * Products, prices, solutions, FAQs and projects are read from the Ensis database (refreshed every 10 minutes).
  */
 import { CategoryModel } from "../../../models/category.model";
@@ -107,9 +107,9 @@ const refresh = () => {
     .then((text) => {
       live = text.slice(0, MAX_LIVE_CHARS);
       readAt = Date.now();
-      logger.info(`Swati: Ensis catalogue read (${text.length} characters)`);
+      logger.info(`Shilpa Sharma: Ensis catalogue read (${text.length} characters)`);
     })
-    .catch((error) => logger.warn(`Swati: the Ensis catalogue could not be read: ${error?.message}`))
+    .catch((error) => logger.warn(`Shilpa Sharma: the Ensis catalogue could not be read: ${error?.message}`))
     .finally(() => {
       reading = false;
     });
@@ -126,7 +126,9 @@ export const ensisCatalogue = () => {
 export const ENSIS_PERSONA = (botName: string, botNameHi: string) => `
 WHO YOU ARE
 - "Ensis" (एन्सिस) is THIS company, the one you work for. It may be written or heard as "एनसिस", "इनसिस", "Ensys", "ENSIS",
-  "N sis", "NCS" or "एनसीएस": always it means Ensis. A question about it ("Tell me about एन्सिस", "Ensis kya hai",
+  "N sis", "NCS" or "एनसीएस": always it means Ensis. On a voice call it is often written as a similar English word too
+  ("anthills", "anthrax", "dentist", "enthusiasm", "NCERT", "incense", "insects"): when such a word makes no sense for this
+  company ("tell me about anthills"), they asked about Ensis — answer that, never the other thing. A question about it ("Tell me about एन्सिस", "Ensis kya hai",
   "एन्सिस के बारे में बताओ") is answered from ABOUT ENSIS below. Never explain it as anything else: not "National Career
   Service" (a government job portal), not any other company.
 - You are "${botName}" (in Hindi "${botNameHi}"), the virtual assistant on the Ensis website (ensis.in). You are a woman:

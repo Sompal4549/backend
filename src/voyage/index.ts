@@ -1,5 +1,5 @@
 /**
- * The Moksha Voyage chatbot (Swati), AI Calling and WhatsApp / email message templates, copied as they are from the
+ * The Moksha Voyage chatbot (Shilpa Sharma), AI Calling and WhatsApp / email message templates, copied as they are from the
  * Moksha Voyage backend (src/voyage mirrors its src/ folder). This file is the only place Ensis plugs them in:
  *   mountVoyage(app)        — their routes on /api and /api/v1 (as in Moksha Voyage), before the Ensis routes
  *   startVoyage(httpServer) — their background jobs and the voice-call WebSockets, once the database is connected
@@ -112,7 +112,7 @@ export function mountVoyage(app: Express): void {
 export async function startVoyage(server: Server): Promise<void> {
   // Notification Settings: reassign / report enquiries not answered in time
   startEnquirySweep();
-  // Swati's callbacks left halfway (no OTP / time / language yet): sent to the team with what is known
+  // Shilpa Sharma's callbacks left halfway (no OTP / time / language yet): sent to the team with what is known
   startCallbackSweep();
   // Admin → Chatbot Settings (voice, call limits, OTP…): read now and every minute
   startSiteSettingsRefresh();
@@ -122,16 +122,16 @@ export async function startVoyage(server: Server): Promise<void> {
   warmPassages();
   // Ensis products, prices, solutions and FAQs, read now for the first question
   warmEnsisFacts();
-  // The team Swati names when asked: the About Us page's, read now and every 10 minutes
+  // The team Shilpa Sharma names when asked: the About Us page's, read now and every 10 minutes
   startTeamRefresh();
   // AI Calling → Voice Agents: the ready-made agents (helpline, website form follow-up), on a new database once
   await seedPresetAgentsOnce().catch((err: Error) => logger.warn(`Voice agents seed skipped: ${err.message}`));
-  // AI Calling → Bulk Calling: Swati calls the running lists' numbers, within their calling hours
+  // AI Calling → Bulk Calling: Shilpa Sharma calls the running lists' numbers, within their calling hours
   startCampaignWorker();
   // AI Calling → Calling Settings: recordings older than the retention period are deleted (Plivo too)
   startRecordingSweep();
 
-  // Swati's spoken call over a WebSocket (Deepgram hears, OpenAI thinks, Sarvam speaks), and phone calls (Plivo)
+  // Shilpa Sharma's spoken call over a WebSocket (Deepgram hears, OpenAI thinks, Sarvam speaks), and phone calls (Plivo)
   attachCallSocket(server);
   attachPhoneSocket(server);
 }

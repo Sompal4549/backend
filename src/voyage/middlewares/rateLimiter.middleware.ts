@@ -58,7 +58,7 @@ export const chatTrackLimiter = rateLimit({
 
 
 
-// Swati's voice: replies read out (text-to-speech) and the visitor's recordings turned into text
+// Shilpa Sharma's voice: replies read out (text-to-speech) and the visitor's recordings turned into text
 export const chatVoiceLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 80,

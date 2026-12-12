@@ -1,7 +1,7 @@
 /*
- * When the visitor's turn in a call is over, and what a few words mean while Swati talks (chat.pipeline.ts).
+ * When the visitor's turn in a call is over, and what a few words mean while Shilpa Sharma talks (chat.pipeline.ts).
  *
- * Calls tested on 16–18 Nov 2026 showed Swati cut short or answering half a sentence: the visitor paused for breath
+ * Calls tested on 16–18 Nov 2026 showed Shilpa Sharma cut short or answering half a sentence: the visitor paused for breath
  * ("और आपको यह कैसे पता चला कि यह वंश चौधरी ने।" … "उन्होंने कहा पर सर।"), or read a number out in groups ("1 2 3 4" …
  * "एक दो तीन चार पाँच छः"), and each part was taken as a whole turn. These checks only read the words (no model call),
  * so they cost no time.
@@ -20,7 +20,9 @@ const CARRY_ON = new Set(
   (
     "ने और या कि लेकिन मगर क्योंकि बल्कि ताकि अगर जब जो तथा एवं यानी मतलब जैसे " +
     "aur ya lekin magar kyunki kyonki balki taaki agar jab yaani matlab jaise " +
-    "and or but because if when which that the a an of to with my your our their"
+    "and or but because if when which that the a an of to with my your our their about for from regarding " +
+    // said slowly, the rest is still coming: "मेरा … नाम … चारु", "mera …"
+    "मेरा मेरी mera meri"
   ).split(" ")
 );
 /* A short answer may end on these ("हॉस्पिटल में", "घर पर"), a long sentence hardly ever ("मुझे आपकी सर्विसेस के बारे में") */
@@ -117,7 +119,7 @@ export const withDigits = (text: string): string => {
 const NAME_COMES = /(?:^|\s)(?:(?:मेरा|हमारा|मेरी)\s+(?:शुभ\s+)?नाम(?:\s+(?:है|हैं))?|(?:mera|hamara)\s+(?:shubh\s+)?naam(?:\s+(?:hai|hain))?|my\s+name(?:\s+is)?)$/u;
 
 /**
- * Whether what the visitor said so far sounds unfinished, so Swati waits a moment longer before answering:
+ * Whether what the visitor said so far sounds unfinished, so Shilpa Sharma waits a moment longer before answering:
  * "number" while they are reading out a number (3–9 digits so far), "sentence" when it stops on a word a sentence
  * doesn't end on, "" when it sounds complete. A question ("…?") is always complete.
  */
@@ -283,7 +285,7 @@ export const goodbyeIn = (text: string, herLast: string): "hi" | "hinglish" | "e
   return /[\u0900-\u097F]/.test(text) ? "hi" : HINGLISH_DONE.test(text) ? "hinglish" : "en";
 };
 
-/** Only a listening word or two ("हाँ जी", "हम्म", "ok"): not a turn of their own while Swati is talking */
+/** Only a listening word or two ("हाँ जी", "हम्म", "ok"): not a turn of their own while Shilpa Sharma is talking */
 export const isListeningWord = (text: string) => {
   const words = wordsIn(text);
   return words.length > 0 && words.length <= MOST_LISTENING_WORDS && words.every((w) => LISTENING.has(w));
@@ -423,15 +425,15 @@ const HELLO = "(?:hello|hallo|helo|hi|hey|हेलो|हैलो|हलो|�
 /* The little words people end it with ("सुन रही हो ना?", "आवाज़ आ रही है क्या?", "हो क्या?"): before 28 Nov 2026 any of
    them made it a new question, and her "जी, मैं सुन रही हूँ" came only now and then */
 const TAIL = "(?:\\s+(?:जी|ji|ना|न|na|ना\\s+जी|क्या|kya|ma'am|madam|मैडम|ok|okay|ओके))*";
-// Her name before or after it ("स्वाति, सुन रही हो?", "सुन रही हो स्वाति जी?"), as Deepgram writes it
+// Her name before or after it ("शिल्पा शर्मा, सुन रही हो?", "सुन रही हो शिल्पा शर्मा जी?"), as Deepgram writes it
 // (and as callers say it: "सुम्या", "सोमिया", "सौमया", "Sumya", "Soumiya" — 28 Nov 2026)
 const HER_NAME =
-  "(?:स्वाति|सोम्या|सौमिया|शौम्या|सौम्य|सुम्या|सुमया|सुमिया|सोमिया|सोमया|सौमया|सौम्मया|शोम्या|saumya|somya|soumya|somiya|sumya|soumiya|saumiya|somaya|saumaya)(?:\\s+(?:जी|ji))?";
+  "(?:शिल्पा|शिलपा|shilpa|स्वाति|सोम्या|सौमिया|शौम्या|सौम्य|सुम्या|सुमया|सुमिया|सोमिया|सोमया|सौमया|सौम्मया|शोम्या|saumya|somya|soumya|somiya|sumya|soumiya|saumiya|somaya|saumaya)(?:\\s+(?:जी|ji))?";
 // (…in Roman letters too: "sun rahi ho", "awaaz aa rahi hai", "sunai de raha hai")
 const ROMAN = "(?:kya\\s+)?(?:aap\\s+|tum\\s+)?(?:mujhe\\s+)?sun\\s+(?:pa\\s+)?(?:rahi|rhi|rahe|rhe)\\s+(?:ho|hai|hain|h)|(?:kya\\s+)?(?:meri\\s+)?(?:awaaz|awaz|aawaz|aawaaz)\\s+aa\\s+(?:rahi|rhi)\\s+(?:hai|h)|sunai\\s+de\\s+(?:raha|rha|rahi|rhi)\\s+(?:hai|h)";
 const CHECKING_IN = [
-  // "Hello", "hello hello", "हेलो जी", "हैलो स्वाति"
-  new RegExp(`^(?:${HELLO}\\s*){1,3}(?:जी|ji|मैडम|madam|maam|ma'am|स्वाति|saumya)?${TAIL}$`, "u"),
+  // "Hello", "hello hello", "हेलो जी", "हैलो शिल्पा शर्मा"
+  new RegExp(`^(?:${HELLO}\\s*){1,3}(?:जी|ji|मैडम|madam|maam|ma'am|शिल्पा|shilpa|स्वाति|saumya)?${TAIL}$`, "u"),
   // "सुन रही हो?", "क्या आप मुझे सुन पा रही हैं", "आवाज़ आ रही है?", "सुनाई दे रहा है?", "आप हैं?", "are you there", "can you hear me"
   new RegExp(
     `^(?:${HELLO}\\s*){0,3}(?:${HER_NAME}\\s+)?(?:${ROMAN}|(?:क्या\\s+)?(?:आप\\s+|तुम\\s+)?(?:मुझे\\s+|मेरी\\s+बात\\s+|मेरी\\s+आवाज़\\s+|मेरी\\s+आवाज\\s+)?सुन\\s+(?:पा\\s+)?(?:रही|रहे|रहीं)\\s+(?:हो|हैं|है|हों)|(?:क्या\\s+)?(?:मेरी\\s+|आपको\\s+|तुम्हें\\s+)?(?:आवाज़|आवाज)\\s+आ\\s+रही\\s+(?:है|हैं)|(?:क्या\\s+)?(?:आपको\\s+|तुम्हें\\s+)?(?:मेरी\\s+)?(?:बात\\s+|आवाज़\\s+|आवाज\\s+)?सुनाई\\s+(?:दे|पड़)\\s+(?:रहा|रही)\\s+(?:है|हैं)|(?:क्या\\s+)?(?:आप|तुम)\\s+(?:वहाँ\\s+|वहां\\s+|लाइन\\s+पर\\s+)?(?:हो|हैं)|हो\\s+क्या|कहाँ\\s+(?:गई|गईं|गए|हो)|कहां\\s+(?:गई|गईं|गए|हो)|कोई\\s+है|are\\s+you\\s+(?:there|listening|hearing\\s+me)|you\\s+there|can\\s+you\\s+hear\\s+me|do\\s+you\\s+hear\\s+me)${TAIL}$`,
@@ -445,7 +447,7 @@ export const isCheckingIn = (text: string) => {
   const said = wordsIn(text).join(" ");
   if (!said) return false;
   const plain = said.replace(NAME_AROUND, "").trim();
-  // Only her name ("स्वाति?", "स्वाति जी"): checking she is there too
+  // Only her name ("शिल्पा शर्मा?", "शिल्पा शर्मा जी"): checking she is there too
   if (!plain) return true;
   return CHECKING_IN.some((pattern) => pattern.test(said) || pattern.test(plain));
 };

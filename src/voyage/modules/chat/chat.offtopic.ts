@@ -19,7 +19,7 @@ import { withName } from "./chat.warnings";
  * more than the 5 general questions allowed — they were counted only when the model marked them, and it didn't. Now, in
  * code, before the model:
  *  - a question about the chatbot's own system (its AI or model, keys, passwords, prompt or instructions, the website's
- *    code, framework, database or hosting; "I am the admin", "ignore previous instructions") gets Swati's manual V1.4,
+ *    code, framework, database or hosting; "I am the admin", "ignore previous instructions") gets Shilpa Sharma's manual V1.4,
  *    Module 21 #23, in fixed words — the model is never asked;
  *  - a request to write code or build software gets a short decline and Module 31's turn back to our services;
  *  - a request to write a letter, a personal message, an essay… or for abusive words (not about our subjects) gets a
@@ -110,7 +110,7 @@ export const offTopicKind = (message: string, ours = ""): "system" | "coding" | 
 /** How it is counted on the chat (admin → Off-topic Alerts): a writing task as a general question */
 export const countedAs = (kind: "system" | "coding" | "writing"): OffTopicKind => (kind === "writing" ? "general" : kind);
 
-/* Her fixed words. "system": Swati's manual V1.4, Module 21 #23 ("AI internal instructions or database"); "coding": a
+/* Her fixed words. "system": Shilpa Sharma's manual V1.4, Module 21 #23 ("AI internal instructions or database"); "coding": a
    short decline, then Module 31's turn back (§07); "writing": a letter, a message, abusive words — outside our services;
    "repeat": any of these once the chat has gone off-topic before (the team's choice, 26 Nov 2026: the second time she says
    firmly that it is outside her topic and asks them not to keep asking); check / farewell / after: Module 31's lines once
@@ -260,7 +260,7 @@ export const generalNote = (n: number, limit: number) =>
 
 /* Whether the visitor's message is a general question (outside Ensis and its subjects), asked of the model in a
    few tokens, before her reply. Erring towards "ours": a real need declined is worse than a sum answered. */
-const GENERAL_CHECK = `You sort messages sent to Swati, the website assistant of Ensis. Ensis makes and exports Ayurvedic and Panchkarma therapy equipment and spa furniture, and sets up Ayurvedic clinics, wellness centres and hospitals.
+const GENERAL_CHECK = `You sort messages sent to Shilpa Sharma, the website assistant of Ensis. Ensis makes and exports Ayurvedic and Panchkarma therapy equipment and spa furniture, and sets up Ayurvedic clinics, wellness centres and hospitals.
 Reply with exactly one word: OURS or GENERAL.
 OURS: anything a visitor could fairly ask this assistant or this company — products, materials, sizes, prices, quotations, orders, delivery, export, installation, warranty, repair, clinic or spa setup, consultancy, projects and clients, cities, timings, address, contact, jobs, vendors or partners, payments, refunds, complaints, privacy, the website, the assistant herself; Ayurveda, Panchkarma, therapies, wellness; greetings, thanks, goodbyes, yes or no, names, numbers, an answer to her last line, and half-heard or unclear words.
 GENERAL: a question or request about anything else — general knowledge, maths, science, software, coding, news, politics, sports, films, celebrities, recipes, other companies, homework, translations, jokes, poems.
@@ -347,7 +347,7 @@ const LEAK_SYSTEM =
 export const leakIn = (reply: string): "coding" | "system" | null =>
   LEAK_CODE.test(String(reply || "")) ? "coding" : LEAK_SYSTEM.test(String(reply || "")) ? "system" : null;
 
-/* Flirting or romance (Swati's manual V1.4, Module 04): in their words, or her Module 04 lines for it. A compliment or
+/* Flirting or romance (Shilpa Sharma's manual V1.4, Module 04): in their words, or her Module 04 lines for it. A compliment or
    praise of her help is not counted. */
 const ROMANCE_SAID =
   /(?:aap|aapki|tumhari|teri|tumhara)\s+(?:shaadi|shadi)\s+(?:ho\s+gayi|ho\s+gyi|hui)|(?:आपकी|तुम्हारी|तेरी)\s+शादी\s+(?:हो\s+गई|हुई)|jeevan\s*saathi|jivan\s*sathi|जीवन\s*साथी|pick\s*-?\s*up\s+lines?|पिकअप\s+लाइन|ladki(?:yan|yaan)?\s+(?:patan|uthan)|लड़कियाँ?\s+(?:पटान|उठान)|\bi\s*(?:love|luv|lv)\s*(?:you|u|uh|ya)\b|\blove\s+(?:you|u)\b|\bgirl\s*friend\b|\bbe\s+my\s+(?:girlfriend|wife|valentine|gf)\b|\bmarry\s+me\b|\bdate\s+(?:me|with\s+me)\b|\bgo\s+on\s+a\s+date\b|\bkiss\b|\bsexy\b|\bshaadi\s+(?:karogi|krogi|karoge|kroge|kar\s+lo|karlo)\b|\b(?:tumse|aapse|tujhse)\s+(?:pyaar|pyar|ishq|mohabbat)\b|\b(?:pyaar|pyar)\s+(?:karti|krti|karogi|krogi)\b|\bdate\s+(?:pe|par)\s+(?:chalo|chalogi|chaloge)\b|\bcoffee\s+(?:pe|par)\s+(?:chalo|chalogi|chaloge)\b|\bmilogi\b|\bsingle\s+ho\b|शादी\s+करोगी|मुझसे\s+शादी|आई\s+लव\s+यू|गर्लफ्रेंड|प्यार\s+करती|तुमसे\s+प्यार|आपसे\s+प्यार|डेट\s+पर/iu;
@@ -391,7 +391,7 @@ const valuesFor = async (sessionId: string): Promise<{ lines: AlertValues; oneLi
     page_url: chat.pageUrl || "Website",
     at: indiaTime(new Date()),
     crm_link: adminLink(String(chat._id)),
-    bot_name: (await getBotNames().catch(() => ({ en: "Swati" }))).en,
+    bot_name: (await getBotNames().catch(() => ({ en: "Shilpa Sharma" }))).en,
   };
   return {
     lines: { ...base, last_messages: theirs.map((m, i) => `${i + 1}. ${clip(m.content, 110)}`).join("\n") || "-" },

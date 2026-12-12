@@ -1,8 +1,8 @@
 import mongoose, { Schema } from "mongoose";
 
 /**
- * Swati (website chat) — an IP's abuse warnings and blocks. Three warnings in one chat, then the fourth abusive message
- * blocks that visitor's browser (their chat) for a day (Swati's manual) — not the IP: everyone else on it (an office
+ * Shilpa Sharma (website chat) — an IP's abuse warnings and blocks. Three warnings in one chat, then the fourth abusive message
+ * blocks that visitor's browser (their chat) for a day (Shilpa Sharma's manual) — not the IP: everyone else on it (an office
  * Wi-Fi, a mobile network) chats on. The team can block the whole IP for good, or lift blocks, in admin → Chatbot →
  * Chat Visitors.
  */

@@ -1,7 +1,7 @@
 import mongoose, { Schema } from "mongoose";
 
 /**
- * Admin → AI Chatbot → Cartesia Keys (28 Nov 2026): Cartesia accounts lined up for Swati's voice, each with its API key
+ * Admin → AI Chatbot → Cartesia Keys (28 Nov 2026): Cartesia accounts lined up for Shilpa Sharma's voice, each with its API key
  * (speaks) and Admin key (reads its credits), both encrypted (calling.secrets). The first one with credits speaks; when
  * its credits run out the next one takes over by itself (cartesiaPool).
  */

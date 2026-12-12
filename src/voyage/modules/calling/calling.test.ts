@@ -1,6 +1,6 @@
 /*
  * AI Calling — a voice agent's test chat (admin → Voice Agents → an agent → Test Chat): the team types what a caller
- * would say and the agent answers as it would on the phone — the same instructions as a real call (Swati's rules, the
+ * would say and the agent answers as it would on the phone — the same instructions as a real call (Shilpa Sharma's rules, the
  * phone rules, the agent's own), with what its files and the AI Training have on the question. Uses what is on the
  * screen, saved or not. Tools aren't run here: the agent says in brackets what would happen.
  */

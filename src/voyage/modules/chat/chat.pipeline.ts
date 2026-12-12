@@ -10,7 +10,7 @@ import { env } from "../../config/env";
 import { logger } from "../../utils/logger";
 import { getOpenAI } from "../chatbot/chatbot.service";
 import { callNowNote, callTimeLeft, claimPipelineCall, isRealName, releasePipelineCall, TOOLS } from "./chat.call";
-import { forSpeech, forVoice, inGurmukhi, joinPhones, streamSpeechPieces, synthesize, transcribeWithSarvam, wavOf } from "./chat.voice";
+import { forSpeech, forVoice, inGurmukhi, joinPhones, streamSpeechPieces, synthesize, toHinglish, transcribeWithSarvam, wavOf } from "./chat.voice";
 import { fromCompletion, recordUsage } from "./chat.usage";
 import { aboutOurSubjects, CASUAL_FAREWELL, fillName, NAME_GAP, namePattern, NO_NAME_THIS_TIME, ourNames, ourSubjectNote, withoutDifferentLine } from "./chat.prompt";
 import { embedQuery, endingFor, getSettings as getTrainingSettings } from "./chat.training";
@@ -46,7 +46,7 @@ import { STT_KEYTERMS } from "./chat.sites";
 import { askedAnythingElse, askedLanguage, ASKS_OTP, asksForNumber, digitsAwaited, digitsSaid, spokenLanguage, isBareNo, isCheckingIn, isFakeNumber, isListeningWord, notAName, numberPieces, numberProblem, numberSoFar, soundsUnfinished, toDevanagariLetters, saysNumber, waitingRequest, withDigits, wrongNumberWords } from "./chat.turns";
 
 /*
- * Swati's spoken call as a pipeline: Deepgram hears, OpenAI thinks, ElevenLabs (or Sarvam) speaks (CALL_ENGINE=pipeline).
+ * Shilpa Sharma's spoken call as a pipeline: Deepgram hears, OpenAI thinks, ElevenLabs (or Sarvam) speaks (CALL_ENGINE=pipeline).
  *
  * The browser opens a WebSocket here with the one-time token from POST /api/chat/call and streams the mic as 16 kHz
  * 16-bit PCM. Deepgram (live, Nova-3) writes it down; when the visitor stops, the conversation goes to OpenAI, whose
@@ -55,11 +55,11 @@ import { askedAnythingElse, askedLanguage, ASKS_OTP, asksForNumber, digitsAwaite
  *
  * The JSON events are the ones the website already handles for an OpenAI Realtime call (conversation.item.added,
  * ...input_audio_transcription.completed, response.output_audio_transcript.delta / done, response.done with the tools
- * Swati asked for), so the chat window treats both kinds of call the same. Its own extras:
+ * Shilpa Sharma asked for), so the chat window treats both kinds of call the same. Its own extras:
  *   browser → here: pipeline.say { text } (a fixed line, the greeting), pipeline.playback { playing },
  *                   pipeline.resume (the visitor took the call off hold: she carries on where they were),
  *                   pipeline.hold { on } (the Hold button: she stops, and says nothing until it is off again)
- *   here → browser: pipeline.interrupt (the visitor talked over Swati: stop her voice now),
+ *   here → browser: pipeline.interrupt (the visitor talked over Shilpa Sharma: stop her voice now),
  *                   pipeline.heard { item_id, text } (what the visitor has said so far, while they speak),
  *                   pipeline.part { item_id, part, audio } (the next binary message starts part `part` of that reply,
  *                   her short line or the reply; its transcript delta carries the same `part`, and is shown when that
@@ -74,6 +74,9 @@ const RECORDED_SECONDS = 60;
 const MAX_SENTENCE_SECONDS = 29; // Sarvam writes down at most 30 seconds at a time
 const MIN_SOUND_BYTES = 16000; // half a second
 const SARVAM_STT_TIMEOUT_MS = 3000;
+// 8 s of 16 kHz 16-bit sound, held while Deepgram connects
+const WAITING_SOUND_BYTES = 8 * 32000;
+
 
 /* Like a person on the phone: a short line when her answer takes a moment to start, fitting what the visitor said (to a
    question "अच्छा, बताती हूँ।", otherwise "जी, समझ गई।"; nothing after news of a death, where her answer starts with
@@ -95,7 +98,7 @@ const CHECKING: Record<"hi" | "en", string[]> = {
   en: ["One moment, let me check.", "Let me just look that up.", "Give me a second, I'll check."],
 };
 // Her short lines: said alone before the answer was cut off, they don't count as an answer (see addTurn)
-/* Her offer of the call now (Swati's manual, Module 07: "…तो मैं अभी फ़ोन पर आपकी बात उनसे करवा देती हूँ…"), and their
+/* Her offer of the call now (Shilpa Sharma's manual, Module 07: "…तो मैं अभी फ़ोन पर आपकी बात उनसे करवा देती हूँ…"), and their
    yes to it ("हाँ मेरी बात कराओ अभी", "जी करवा दीजिए", "ok") — never with a no in it ("अभी नहीं", "बाद में") */
 // (in her own words too: "main abhi team ke officer se aapki baat karwa sakti hoon", 28 Nov 2026 — not a call back)
 const NOW_OFFER =
@@ -214,12 +217,12 @@ const levelOf = (pcm: Buffer) => {
 const FEWEST_WORDS_FOR_A_LANGUAGE = 3;
 // "Hello?" in the middle of the call: they are checking she is there (she had gone quiet), not starting a conversation
 // Only "no" when she hadn't asked whether they need anything else (see notGoodbye in respond)
-/* Swati's Module 31: the call's time (admin → Chatbot Settings) is almost up. A real need or a genuine enquiry gets more
+/* Shilpa Sharma's Module 31: the call's time (admin → Chatbot Settings) is almost up. A real need or a genuine enquiry gets more
    time (extend_call, offered only now); casual talk a polite close. Told with every reply in its last minutes. */
 const TIME_NOTE_SECONDS = 180;
 const TIME_ALMOST_UP = (seconds: number) => {
   const minutes = Math.max(1, Math.round(seconds / 60));
-  return `THE CALL'S TIME IS ALMOST UP (about ${minutes} minute${minutes > 1 ? "s" : ""} left; Swati's Module 31). Never mention time, limits or cost to them. Decide by what this conversation is about:
+  return `THE CALL'S TIME IS ALMOST UP (about ${minutes} minute${minutes > 1 ? "s" : ""} left; Shilpa Sharma's Module 31). Never mention time, limits or cost to them. Decide by what this conversation is about:
 - A real need going on (an urgent order or installation, a complaint, an order or warranty problem, a quotation or booking), or a genuine enquiry about our services still going on: call extend_call in this reply (the need in a few words) and carry on helping as before.
 - Only casual talk or general questions: don't extend. If you haven't yet, ask once whether anything important remains ("अच्छा {name} जी, उम्मीद है हमारी बातचीत उपयोगी रही। एन्सिस से जुड़ी कोई जरूरी बात बाकी है तो बता दीजिएगा।"); if nothing does, the natural farewell ("अच्छा जी, फिर कभी बात करेंगे। जब भी एन्सिस से जुड़ी सहायता चाहिए, बेझिझक संपर्क कीजिएगा। अपना ख्याल रखिएगा। नमस्ते।") and end_conversation.`;
 };
@@ -234,7 +237,7 @@ void loadEmotions().catch(() => undefined);
 
 // (her "जी, मैं सुन रही हूँ।" is said at once, before the model is asked: see checkingIn in respond)
 const STILL_THERE =
-  'THE VISITOR IS ONLY CHECKING THAT YOU ARE STILL ON THE LINE ("hello?", "स्वाति, सुन रही हो?"), perhaps because you went quiet, and you have JUST told them "जी, मैं सुन रही हूँ।". Do NOT say that again, greet them, introduce yourself or start over. In one short line pick up where the conversation was, or answer what they last asked if you hadn\'t yet (for example: "आप हमारी सेवाओं के बारे में पूछ रहे थे — बताइए।"). Hindi in Devanagari, never in Roman letters.';
+  'THE VISITOR IS ONLY CHECKING THAT YOU ARE STILL ON THE LINE ("hello?", "शिल्पा शर्मा, सुन रही हो?"), perhaps because you went quiet, and you have JUST told them "जी, मैं सुन रही हूँ।". Do NOT say that again, greet them, introduce yourself or start over. In one short line pick up where the conversation was, or answer what they last asked if you hadn\'t yet (for example: "आप हमारी सेवाओं के बारे में पूछ रहे थे — बताइए।"). Hindi in Devanagari, never in Roman letters.';
 // News of a death or loss: no "अच्छा" before her condolence
 // Worry: an accident, an injury, someone unwell (her voice softer and slower, as for a loss)
 // (an accident also as the speech recognizer writes it: "मेरा दोस्त एक्सटेंड हो चुका है", 27 Nov 2026)
@@ -532,7 +535,7 @@ const GREETING_AGAIN = /^(नमस्ते|नमस्कार|namaste|namas
 // …her goodbye already said (anywhere but the start of the reply: there it is the greeting)
 const FAREWELL_SAID = /अपना\s*ख्याल\s*रखिएगा|take\s*care/iu;
 let linesMade = false;
-const ECHO_SHARE = 0.6; // words heard while Swati speaks that are mostly hers are her voice coming back
+const ECHO_SHARE = 0.6; // words heard while Shilpa Sharma speaks that are mostly hers are her voice coming back
 // If Deepgram never says the visitor has finished (no speech_final / UtteranceEnd), their turn ends this long after the
 // last words it was sure of (well after Deepgram's own 1-second utterance end, so a pause mid-sentence never cuts them off)
 // How long she waits after the visitor stops before answering: admin → Chatbot Settings (else DEEPGRAM_ENDPOINTING_MS)
@@ -543,11 +546,14 @@ const turnEndFallbackMs = () => Math.max(3000, endpointingMs() + 2000);
 const SENTENCE_DONE = /[.?!।]["”')]*\s*$/u;
 
 /* "Ensis" as speech recognition often writes it ("Ansys", "NCS", "एंसिस", "एनसिस", "इनसिस", "एन सिस"): put right before
-   Swati reads it, so the screen shows the name as they said it, and she never takes it for another company (8 Dec 2026:
+   Shilpa Sharma reads it, so the screen shows the name as they said it, and she never takes it for another company (8 Dec 2026:
    "Tell me about Ensis" was written "NCS" and answered as National Career Service). */
-const BRAND_HI = /(?<![\p{L}\p{M}])(?:एंसिस|एन्सिस|एनसिस|इनसिस|इन्सिस|एन्सीस|ऐंसिस|ऐनसिस|एनसीएस|एन्सीएस|एन\s+सिस|एन\s+सी\s+एस)(?![\p{L}\p{M}])/gu;
-const BRAND_EN = /\b(?:ncs|n\.c\.s\.?|ansys|ansis|ansees|ensys|ensiss|insis|ensees|n\s?-?\s?sis)\b/gi;
-const brandHeard = (text: string) => text.replace(BRAND_HI, "एन्सिस").replace(BRAND_EN, "Ensis");
+const BRAND_HI = /(?<![\p{L}\p{M}])(?:एनसीईआरटी|एन\s?सी\s?ई\s?आर\s?टी|एंसिस|एन्सिस|एनसिस|इनसिस|इन्सिस|एन्सीस|ऐंसिस|ऐनसिस|एनसीएस|एन्सीएस|एन\s+सिस|एन\s+सी\s+एस)(?![\p{L}\p{M}])/gu;
+const BRAND_EN = /\b(?:ncert|n\.?c\.?e\.?r\.?t|ncs|n\.c\.s\.?|ansys|ansis|ansees|ensys|ensiss|insis|ensees|n\s?-?\s?sis)\b/gi;
+/* …and after "about" / "is", the ordinary words it becomes when the name isn't known ("Tell me about anthills / dentist /
+   anthrax / enthusiasm", heard from "Tell me about Ensis", 12 Dec 2026): nobody asks this company about those. */
+const BRAND_AFTER_ASKING = /\b(about|is)\s+(?:an?\s+)?(?:ant\s?hills?|anthrax|enthusiasm|dentists?|dentals?|in\s?sys|in\s?cis)\b/gi;
+const brandHeard = (text: string) => text.replace(BRAND_HI, "एन्सिस").replace(BRAND_EN, "Ensis").replace(BRAND_AFTER_ASKING, "$1 Ensis");
 /* "एन्सिस करती क्या है?" — what we do, however the name came out (28 Nov 2026, a phone call: her answer was that
    she didn't understand; only "मोक्ष बताओ क्या है" was answered): its name, a word like it, "आपकी कंपनी" or "आप" right
    before "क्या करती है" / "करती क्या है" */
@@ -590,7 +596,7 @@ const withPriority = async <T>(want: boolean | undefined, open: (tier: { service
   } catch (error: any) {
     if (error?.status !== 400 && error?.status !== 403) throw error;
     priorityRefused = true;
-    logger.warn(`Swati pipeline: OpenAI priority processing refused (${error?.message}): the usual tier from now on`);
+    logger.warn(`Shilpa Sharma pipeline: OpenAI priority processing refused (${error?.message}): the usual tier from now on`);
     return open({});
   }
 };
@@ -684,10 +690,10 @@ const wordsOf = (text: string) =>
     .replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ")
     .split(/\s+/)
     .filter((w) => w.length > 1);
-// "स्वाति, नोट कर लो" / "लिख लो" / "note this": something to be noted, its details come next (3-way call)
+// "शिल्पा शर्मा, नोट कर लो" / "लिख लो" / "note this": something to be noted, its details come next (3-way call)
 const NOTE_IT = /नोट\s*(?:कर|करो|करें|करना|कीजिए|करिए|करिये)|लिख\s*(?:लो|लीजिए|लेना|लें)|\bnote\s+(?:it|this|down|kar|karo|kariye)\b|\blikh\s+lo\b/iu;
 /* Her answers when called by name on a 3-way call: fixed, and made ahead of time (madeAhead), so they come at once.
-   Through Sarvam and the model they came 2–3 s after "स्वाति, सुन रही हो?", and she seemed to hear late (25 Nov 2026) */
+   Through Sarvam and the model they came 2–3 s after "शिल्पा शर्मा, सुन रही हो?", and she seemed to hear late (25 Nov 2026) */
 const WHEN_CALLED = {
   hi: { name: "जी, मैं सुन रही हूँ।", there: "जी, मैं कॉल पर हूँ और सुन रही हूँ।", note: "जी, बताइए, मैं नोट कर रही हूँ।" },
   en: { name: "Yes, I'm listening.", there: "Yes, I'm on the call and listening.", note: "Sure, tell me, I'm noting it down." },
@@ -709,7 +715,7 @@ const CALLED_END_MS = 300;
 const NAMED_TURN_CAP_MS = 1200;
 // …and her short "जी।" comes this soon, so the senior and the caller know she heard (instead of FILLER_AFTER_MS)
 const NAMED_FILLER_MS = 600;
-/** Called by name on a 3-way call with nothing more ("स्वाति?"), with "are you there?" or with "note this": which of her
+/** Called by name on a 3-way call with nothing more ("शिल्पा शर्मा?"), with "are you there?" or with "note this": which of her
     fixed lines answers it; "" when there is more to it (the model answers) */
 const calledFor = (text: string): "" | keyof (typeof WHEN_CALLED)["hi"] => {
   const n = wordsOf(text).length;
@@ -721,7 +727,7 @@ const calledFor = (text: string): "" | keyof (typeof WHEN_CALLED)["hi"] => {
 /* Words said to someone else on a 3-way call: a person called by name with "भाई" / "जी" / "सर"… ("रिशव भाई, बोल रहे
    हो?", "Rishav ji suniye"), or "सर" / "भैया" / "मैडम" on their own at the start — not to her */
 const OTHER_ADDRESS =
-  /^(?:(?:हेलो|हैलो|hello|हाँ|हां|haan|अरे|are|arre)\s+)?(?:(?!(?:स्वाति|सोम्या|saumya|soumya|somya|हाँ|हां|हा|अच्छा|ठीक|सही|नमस्ते|नमस्कार|धन्यवाद|शुक्रिया|बहुत|बिल्कुल|हम|मैं|आप|वो|haan|han|accha|acha|theek|thik|sahi|ok|okay|namaste|dhanyavaad|dhanyawad|shukriya|bahut|bilkul)(?![\p{L}\p{M}]))[\p{L}\p{M}]{2,}\s+(?:भाई|भाईसाहब|भैया|जी|सर|साहब|सर\s+जी|bhai|bhaiya|bhaisahab|ji|sir|saab|sahab)|सर|सर\s+जी|भैया|भाईसाहब|मैडम|sir|bhaiya|madam|ma'am)(?![\p{L}\p{M}])/iu;
+  /^(?:(?:हेलो|हैलो|hello|हाँ|हां|haan|अरे|are|arre)\s+)?(?:(?!(?:शिल्पा|शिलपा|shilpa|स्वाति|सोम्या|saumya|soumya|somya|हाँ|हां|हा|अच्छा|ठीक|सही|नमस्ते|नमस्कार|धन्यवाद|शुक्रिया|बहुत|बिल्कुल|हम|मैं|आप|वो|haan|han|accha|acha|theek|thik|sahi|ok|okay|namaste|dhanyavaad|dhanyawad|shukriya|bahut|bilkul)(?![\p{L}\p{M}]))[\p{L}\p{M}]{2,}\s+(?:भाई|भाईसाहब|भैया|जी|सर|साहब|सर\s+जी|bhai|bhaiya|bhaisahab|ji|sir|saab|sahab)|सर|सर\s+जी|भैया|भाईसाहब|मैडम|sir|bhaiya|madam|ma'am)(?![\p{L}\p{M}])/iu;
 const toSomeoneElse = (text: string) => OTHER_ADDRESS.test(wordsOf(text).join(" "));
 /** Her fixed Hindi lines made now, in the voice in use (the agent's, on a phone call), and kept: said later at once */
 const madeAhead = () => {
@@ -780,7 +786,7 @@ class PipelineCall {
   // The website's call: whose voice is the visitor's (chat.speakers)
   private voices = new VisitorVoice();
   private heardOverSaumya = false;
-  /* Her "जी, मैं सुन रही हूँ।" to "स्वाति, सुन रही हो?" is said whole (28 Nov 2026: their next words, coming at once, cut
+  /* Her "जी, मैं सुन रही हूँ।" to "शिल्पा शर्मा, सुन रही हो?" is said whole (28 Nov 2026: their next words, coming at once, cut
      it off, and it seemed she wasn't listening): till then their voice doesn't stop her — she answers it right after */
   private floorUntil = 0;
   // The visitor's sound since the current Deepgram stream began (the last minute of it), by stream time, so each
@@ -804,7 +810,7 @@ class PipelineCall {
   private lastVoiceAt = 0;
   // Their name as heard in this turn (the website was told it): her answer saves and says this one
   private heardName = "";
-  // A 3-way call: until when words without her name are hers to answer (just after her line to "स्वाति, नोट कर लो")
+  // A 3-way call: until when words without her name are hers to answer (just after her line to "शिल्पा शर्मा, नोट कर लो")
   private followUpUntil = 0;
   // A 3-way call: the caller is on hold while the senior is rung (the bridge says so: pipeline.waiting)
   private waitingForSenior = false;
@@ -828,7 +834,7 @@ class PipelineCall {
   private lastTurn: { message: ChatCompletionUserMessageParam; at: number } | null = null;
   // Words joined to their previous turn, by item: where in it they start (taken out again if the website drops them)
   private joined = new Map<string, { message: ChatCompletionUserMessageParam; at: number; part: string }>();
-  // Swati's reply being made, and whether the browser is still playing her voice
+  // Shilpa Sharma's reply being made, and whether the browser is still playing her voice
   private reply: Reply | null = null;
   private playing = false;
   private lastSaid = "";
@@ -918,7 +924,7 @@ class PipelineCall {
     }, KEEP_ALIVE_MS);
     ws.on("message", (data, isBinary) => (isBinary ? this.audio(data) : this.command(data)));
     ws.on("close", () => this.shutDown());
-    ws.on("error", (error) => logger.warn(`Swati pipeline: socket error: ${error.message}`));
+    ws.on("error", (error) => logger.warn(`Shilpa Sharma pipeline: socket error: ${error.message}`));
   }
 
   private emit(event: object) {
@@ -1019,27 +1025,43 @@ class PipelineCall {
     this.stt = stt;
     stt.on("open", () => {
       this.sttRetries = 0;
+      // What they said while it was connecting
+      const waiting = this.waitingSound.splice(0);
+      if (waiting.length) logger.info(`Shilpa Sharma pipeline: ${waiting.length} pieces of sound said while Deepgram connected are sent now`);
+      for (const piece of waiting) {
+        stt.send(piece);
+        this.recorded.push({ at: this.streamSeconds, data: piece });
+        this.streamSeconds += piece.length / 32000;
+        if (levelOf(piece) >= VOICE_LEVEL) this.lastVoiceAt = this.streamSeconds;
+      }
     });
     stt.on("message", (data) => this.heard(data));
-    stt.on("error", (error) => logger.warn(`Swati pipeline: Deepgram error: ${error.message}`));
+    stt.on("error", (error) => logger.warn(`Shilpa Sharma pipeline: Deepgram error: ${error.message}`));
     stt.on("close", (code, reason) => {
       if (this.stt !== stt) return;
       this.stt = null;
       if (this.closed) return;
       if (this.sttRetries++ < STT_RETRIES) {
-        logger.warn(`Swati pipeline: Deepgram closed (${code} ${String(reason)}), reconnecting`);
+        logger.warn(`Shilpa Sharma pipeline: Deepgram closed (${code} ${String(reason)}), reconnecting`);
         setTimeout(() => !this.closed && this.openStt(), 500);
       } else {
-        logger.error(`Swati pipeline: Deepgram keeps closing (${code} ${String(reason)}), ending the call`);
+        logger.error(`Shilpa Sharma pipeline: Deepgram keeps closing (${code} ${String(reason)}), ending the call`);
         this.close();
       }
     });
   }
 
+  /* Sound that came while Deepgram was still connecting (at the call's start, or reconnecting): kept and sent once it is
+     open. It was thrown away, so a name said right then was never heard (12 Dec 2026). */
+  private waitingSound: Buffer[] = [];
   private audio(data: RawData) {
     this.lastAudioAt = Date.now();
-    if (this.stt?.readyState !== WebSocket.OPEN) return;
     const chunk = data as Buffer;
+    if (this.stt?.readyState !== WebSocket.OPEN) {
+      this.waitingSound.push(chunk);
+      while (this.waitingSound.reduce((n, c) => n + c.length, 0) > WAITING_SOUND_BYTES) this.waitingSound.shift();
+      return;
+    }
     this.stt.send(chunk);
     this.recorded.push({ at: this.streamSeconds, data: chunk });
     this.streamSeconds += chunk.length / 32000; // 16 kHz, 16-bit
@@ -1059,7 +1081,7 @@ class PipelineCall {
     const heard = [...this.callerLevels].sort((a, b) => a - b);
     const usual = heard.length ? heard[Math.floor(heard.length / 2)] : 0;
     if (usual && level < usual * below && wordsOf(text).length <= MOST_BACKGROUND_WORDS) {
-      logger.info(`Swati pipeline: background sound, not the caller (level ${level.toFixed(3)}, their voice ${usual.toFixed(3)}): "${text.slice(0, 40)}"`);
+      logger.info(`Shilpa Sharma pipeline: background sound, not the caller (level ${level.toFixed(3)}, their voice ${usual.toFixed(3)}): "${text.slice(0, 40)}"`);
       return true;
     }
     if (learn) {
@@ -1119,7 +1141,7 @@ class PipelineCall {
       this.options.minConfidence &&
       resultWords.length <= 3 &&
       sureOf(resultWords) < this.options.minConfidence &&
-      // (her name in a 3-way call — "स्वाति?" alone — is never taken for a noise: a name is often heard less surely)
+      // (her name in a 3-way call — "शिल्पा शर्मा?" alone — is never taken for a noise: a name is often heard less surely)
       !this.options.onlyWhenNamed?.test(text)
     ) {
       if (msg.speech_final && this.heardParts.length) this.finishUtterance(false, "speech final");
@@ -1128,7 +1150,7 @@ class PipelineCall {
     if (this.talking()) {
       // Her own voice coming back through the visitor's speakers: not them
       if (isEcho(text, this.recentlySaid())) return;
-      // The visitor talks over Swati: she stops and listens. Not for "हाँ", "जी", "हम्म" alone: they are listening, and
+      // The visitor talks over Shilpa Sharma: she stops and listens. Not for "हाँ", "जी", "हम्म" alone: they are listening, and
       // she carries on (in the calls tested they cut her off in mid-sentence). At their first word Deepgram is sure of
       // ("रुकिए", "सुनिए", "wait"), not two: the website has already held her voice the moment theirs came (barge-in),
       // and this tells it to drop the rest of her reply and answer them
@@ -1140,7 +1162,7 @@ class PipelineCall {
         // (sound much quieter than the caller's voice — a TV, people nearby — doesn't stop her: phone calls)
         !this.isBackground(this.soundFrom(this.streamSeconds - 0.8), text, false)
       ) {
-        logger.info(`Swati pipeline: the visitor talked over her (${wordsOf(text).length} words${msg.is_final ? ", final" : ""}): she stops and listens`);
+        logger.info(`Shilpa Sharma pipeline: the visitor talked over her (${wordsOf(text).length} words${msg.is_final ? ", final" : ""}): she stops and listens`);
         this.heardOverSaumya = true;
         this.interrupt();
       }
@@ -1171,14 +1193,14 @@ class PipelineCall {
       if (!msg.is_final) this.finalizing = false;
       clearTimeout(this.turnTimer);
       const sentenceEnd = msg.is_final && SENTENCE_DONE.test(text);
-      // Called by name on a 3-way call ("स्वाति?", "स्वाति, सुन रही हो?"): her fixed line comes soon after
+      // Called by name on a 3-way call ("शिल्पा शर्मा?", "शिल्पा शर्मा, सुन रही हो?"): her fixed line comes soon after
       const called = msg.is_final && Boolean(this.options.onlyWhenNamed?.test(soFar)) && calledFor(soFar) !== "";
       if (this.heardParts.length)
         this.turnTimer = setTimeout(
           () => this.finishUtterance(false, called ? "called by name" : sentenceEnd ? "sentence end" : "fallback"),
           called ? CALLED_END_MS : sentenceEnd ? QUICK_END_MS : this.options.turnEndMs || turnEndFallbackMs()
         );
-      /* A 3-way call: everyone is on one line, so the turn used to end only once the whole line went quiet — "स्वाति, ये
+      /* A 3-way call: everyone is on one line, so the turn used to end only once the whole line went quiet — "शिल्पा शर्मा, ये
          नोट कर लो…" and the senior went on talking to the caller, and she answered seconds later (26 Nov 2026). Once a
          sentence with her name in it is complete, she answers within NAMED_TURN_CAP_MS, whoever goes on talking. */
       if (msg.is_final && !called && !this.namedTimer && this.options.onlyWhenNamed?.test(text))
@@ -1205,7 +1227,7 @@ class PipelineCall {
     // In Devanagari even when Deepgram wrote it in another Indian script ("చారు" → "चारु")
     const said = toDevanagariLetters(text);
     const alone = nameAlone(said);
-    // (her own name alone, "स्वाति…", is them calling her; said as "मेरा नाम स्वाति है" it is theirs)
+    // (her own name alone, "शिल्पा शर्मा…", is them calling her; said as "मेरा नाम शिल्पा शर्मा है" it is theirs)
     const name = nameSaid(said) || (alone && !isBotName(alone) ? alone : "");
     return name && !notAName(name) ? name : "";
   }
@@ -1243,10 +1265,10 @@ class PipelineCall {
     const { after, minutes } = offTopicBlockSettings();
     try {
       const blockedFor = await blockChatFor(this.options.abuseIp!, this.sessionId, minutes);
-      logger.info(`Swati pipeline: off-topic past the ${after} allowed — chat ${this.sessionId} paused for ${minutes} minutes, the call ends`);
+      logger.info(`Shilpa Sharma pipeline: off-topic past the ${after} allowed — chat ${this.sessionId} paused for ${minutes} minutes, the call ends`);
       if (!this.closed) this.emit({ type: "pipeline.warned", strikes: 0, blocked: true, blockedFor, said: true });
     } catch (error: any) {
-      logger.warn(`Swati pipeline: couldn't pause the chat for off-topic messages (${this.sessionId}): ${error?.message}`);
+      logger.warn(`Shilpa Sharma pipeline: couldn't pause the chat for off-topic messages (${this.sessionId}): ${error?.message}`);
     }
   }
 
@@ -1255,7 +1277,7 @@ class PipelineCall {
   private async closeForObscene(heard: string) {
     const lang = obsceneLanguage(heard);
     const website = Boolean(this.options.abuseIp);
-    logger.info(`Swati pipeline: obscene / sexual words heard — ${website ? "the chat closes for 24 hours" : "the call ends"}, no warnings`);
+    logger.info(`Shilpa Sharma pipeline: obscene / sexual words heard — ${website ? "the chat closes for 24 hours" : "the call ends"}, no warnings`);
     this.endAfterLine = !website && Boolean(this.options.endOnAbuseClosing);
     void this.respond(website ? OBSCENE_CLOSING[lang] : OBSCENE_CALL_CLOSING[lang]);
     if (!website) return;
@@ -1264,7 +1286,7 @@ class PipelineCall {
       this.noteOffTopicLater(["abuse"], false);
       if (!this.closed) this.emit({ type: "pipeline.warned", strikes: 0, blocked: true, blockedFor, said: true });
     } catch (error: any) {
-      logger.warn(`Swati pipeline: couldn't close the chat for obscene words (${this.sessionId}): ${error?.message}`);
+      logger.warn(`Shilpa Sharma pipeline: couldn't close the chat for obscene words (${this.sessionId}): ${error?.message}`);
     }
   }
 
@@ -1272,16 +1294,16 @@ class PipelineCall {
     try {
       // The warning that blocks (the fourth) only for a message abusive itself, not for "ok" or "sorry" after three
       if ((await warningsIn(this.options.abuseIp!, this.sessionId)) >= STRIKES_TO_BLOCK - 1 && !(await reallyAbusive(heard))) {
-        logger.info("Swati pipeline: after three warnings, what they said isn't abusive: not counted, not blocked");
+        logger.info("Shilpa Sharma pipeline: after three warnings, what they said isn't abusive: not counted, not blocked");
         return;
       }
       const strike = await addStrike(this.options.abuseIp!, this.sessionId);
-      logger.info(`Swati pipeline: her warning for abusive words counted (${strike.blocked ? "blocked" : `${strike.strikes} of 3`})`);
+      logger.info(`Shilpa Sharma pipeline: her warning for abusive words counted (${strike.blocked ? "blocked" : `${strike.strikes} of 3`})`);
       // (an off-topic message for the developers' alert too)
       this.noteOffTopicLater(["abuse"], false);
       if (!this.closed) this.emit({ type: "pipeline.warned", strikes: strike.strikes, blocked: strike.blocked, blockedFor: strike.blockedFor, said: CLOSING_SAID.test(said) });
     } catch (error: any) {
-      logger.warn(`Swati pipeline: couldn't count a warning (${this.sessionId}): ${error?.message}`);
+      logger.warn(`Shilpa Sharma pipeline: couldn't count a warning (${this.sessionId}): ${error?.message}`);
     }
   }
 
@@ -1291,7 +1313,7 @@ class PipelineCall {
   private tellName(name: string) {
     if (this.nameTold || this.closed) return;
     this.nameTold = true;
-    logger.info("Swati pipeline: their name heard: the website is told at once");
+    logger.info("Shilpa Sharma pipeline: their name heard: the website is told at once");
     this.emit({ type: "pipeline.name", name });
   }
 
@@ -1330,7 +1352,7 @@ class PipelineCall {
     this.finishUtterance(false, "quiet");
   }
 
-  /** The visitor has finished: what they said goes into the chat and Swati answers. `force`: no more waiting for the rest;
+  /** The visitor has finished: what they said goes into the chat and Shilpa Sharma answers. `force`: no more waiting for the rest;
       `why`: what ended their turn (in the log) */
   private finishUtterance(force = false, why = "") {
     clearTimeout(this.namedTimer);
@@ -1353,7 +1375,7 @@ class PipelineCall {
       const unfinished = someDigits ? "number" : soundsUnfinished(text);
       if (unfinished) {
         const wait = someDigits ? DIGITS_WAIT_MS : unfinished === "number" ? NUMBER_WAIT_MS : UNFINISHED_WAIT_MS;
-        logger.info(`Swati pipeline: their words sound unfinished (${unfinished}): waiting ${wait} ms more`);
+        logger.info(`Shilpa Sharma pipeline: their words sound unfinished (${unfinished}): waiting ${wait} ms more`);
         this.waitingForMore = true;
         clearTimeout(this.turnTimer);
         this.turnTimer = setTimeout(() => this.finishUtterance(true, "after waiting for the rest"), wait);
@@ -1383,7 +1405,7 @@ class PipelineCall {
     const asked = /[?？]["”')]*$/u.test((this.reply?.spoken || this.lastSaid).trim());
     const listening = Boolean(text) && !overSaumya && this.talking() && isListeningWord(text) && !asked;
     if (!text || listening || (!overSaumya && this.talking() && isEcho(text, this.recentlySaid()))) {
-      if (listening) logger.info("Swati pipeline: a listening word while she talked (not a turn): she carries on");
+      if (listening) logger.info("Shilpa Sharma pipeline: a listening word while she talked (not a turn): she carries on");
       this.emit({ type: "conversation.item.input_audio_transcription.failed", item_id: itemId });
       return;
     }
@@ -1395,7 +1417,7 @@ class PipelineCall {
     this.finishedAt = Date.now();
     // How long after their last word Deepgram decided they had finished (the pause it waits for)
     const lastWord = words[words.length - 1]?.end;
-    if (lastWord) logger.info(`Swati pipeline: turn ended ${Math.round((this.streamSeconds - lastWord) * 1000)} ms after their last word${why ? ` (${why})` : ""}`);
+    if (lastWord) logger.info(`Shilpa Sharma pipeline: turn ended ${Math.round((this.streamSeconds - lastWord) * 1000)} ms after their last word${why ? ` (${why})` : ""}`);
     // (her "जी, मैं सुन रही हूँ।" is finished first: floorUntil — their words are answered right after it)
     if (this.talking() && Date.now() >= this.floorUntil) this.interrupt();
     // The website's video asked their name: a look at Deepgram's words now, while Sarvam writes them down again
@@ -1413,7 +1435,7 @@ class PipelineCall {
     this.commits = this.commits
       .then(() => this.commit(itemId, text, words, sound, spokenName))
       .catch((error) => {
-        logger.warn(`Swati pipeline: a sentence couldn't be written down: ${error?.message}`);
+        logger.warn(`Shilpa Sharma pipeline: a sentence couldn't be written down: ${error?.message}`);
       });
   }
 
@@ -1428,10 +1450,10 @@ class PipelineCall {
     const nameOnly = Boolean(spokenName);
     // …unless Deepgram wrote it in Devanagari already ("चारू"): taken as it is, her answer ~0.5 s sooner
     // (only when Deepgram was sure of it: "चारू" was written "चारुफ" by Deepgram, 12 Dec 2026; Sarvam writes it right)
-    const devanagariName = nameOnly && /[ऀ-ॿ]/.test(heard) && !/[ঀ-ൿa-z]/i.test(heard) && (!words.length || sureOf(words) >= 0.75);
+    const devanagariName = nameOnly && /[ऀ-ॿ]/.test(heard) && !/[ঀ-ൿa-z]/i.test(heard) && (!words.length || sureOf(words) >= 0.9);
     // Deepgram sure enough of its words (the phone): taken as they are, without waiting for Sarvam. Never a number
     // (a mobile number, a date): one digit heard wrong matters, so Sarvam writes it down as before
-    /* Called by name for one of her fixed lines (3-way call), or only checking she is there ("स्वाति, सुन रही हो?"):
+    /* Called by name for one of her fixed lines (3-way call), or only checking she is there ("शिल्पा शर्मा, सुन रही हो?"):
        Deepgram's words are enough, and her answer doesn't wait for Sarvam (0.2–0.6 s, up to its time limit) */
     const checkOnly = !nameOnly && !saysNumber(heard) && (this.options.onlyWhenNamed ? this.options.onlyWhenNamed.test(heard) && calledFor(heard) !== "" : isCheckingIn(heard));
     const trusted =
@@ -1451,14 +1473,14 @@ class PipelineCall {
     if (this.voices.sentSeconds) recordUsage(this.sessionId, { sttSeconds: this.voices.sentSeconds, sttProvider: "deepgram" });
     if (this.closed) return;
     if (voice?.keep === "none") {
-      logger.info(`Swati pipeline: another voice only, not the visitor's ("${voice.left.slice(0, 60)}"): not answered`);
+      logger.info(`Shilpa Sharma pipeline: another voice only, not the visitor's ("${voice.left.slice(0, 60)}"): not answered`);
       traceStep(this.sessionId, "voice", "diarize", `another voice left out: “${voice.left.slice(0, 50)}”`);
       this.emit({ type: "conversation.item.input_audio_transcription.failed", item_id: itemId });
       this.emit({ type: "pipeline.other_voice", item_id: itemId, text: voice.left, alone: true });
       return;
     }
     if (voice?.keep === "main") {
-      logger.info(`Swati pipeline: two voices in one turn — the visitor's kept, another left out ("${voice.left.slice(0, 60)}")`);
+      logger.info(`Shilpa Sharma pipeline: two voices in one turn — the visitor's kept, another left out ("${voice.left.slice(0, 60)}")`);
       traceStep(this.sessionId, "voice", "diarize", `kept the visitor's words, left out “${voice.left.slice(0, 40)}”`);
       // (Sarvam heard both voices: Deepgram's words in theirs are taken)
       heard = voice.text;
@@ -1470,16 +1492,21 @@ class PipelineCall {
     traceStep(this.sessionId, this.options.website ? "voice" : "phone", "deepgram", heard);
     if (better?.text) traceStep(this.sessionId, this.options.website ? "voice" : "phone", "sarvam", better.text);
     logger.info(
-      `Swati pipeline: written down ${Date.now() - this.finishedAt} ms after the visitor finished (${better?.text ? (nameOnly ? "Sarvam, their name" : "Sarvam") : devanagariName ? "Deepgram, their name" : trusted ? "Deepgram, sure" : "Deepgram"})`
+      `Shilpa Sharma pipeline: written down ${Date.now() - this.finishedAt} ms after the visitor finished (${better?.text ? (nameOnly ? "Sarvam, their name" : "Sarvam") : devanagariName ? "Deepgram, their name" : trusted ? "Deepgram, sure" : "Deepgram"})`
     );
     /* Deepgram's words (Sarvam couldn't) are in Devanagari, not in Telugu, Kannada or Urdu letters: Deepgram writes Hindi
        in them now and then, and given "ಮೋಕ್ಷ ವಾಯೇಜ್…" she answered in Kannada (19 Nov 2026, Sarvam out of credits). Left as
        written only in a conversation already in that language (as Sarvam heard it). Their name too, always. */
+    /* They spoke English (Deepgram heard whole English words, sure of them) and Sarvam wrote it in Hindi letters: their
+       English is what they said, shown and answered in English (12 Dec 2026). Hinglish in Roman letters stays Sarvam's. */
+    const roman = /[a-z]/i.test(heard) && !/[\u0900-\u097F]/.test(heard);
+    const englishHeard = !nameOnly && Boolean(better?.text && /[\u0900-\u097F]/.test(better.text)) && roman && wordsOf(heard).length >= 3 && !HINGLISH_SAID.test(heard) && (!words.length || sureOf(words) >= 0.75);
+    if (englishHeard) better = null;
     const ownLetters = LANGUAGES[this.heardLanguage] && !LANGUAGES[this.heardLanguage].includes("Devanagari");
     const inDevanagari = !better?.text && (nameOnly || !ownLetters) ? toDevanagariLetters(heard) : heard;
-    if (inDevanagari !== heard) logger.info("Swati pipeline: Deepgram wrote their words in another script: read in Devanagari");
+    if (inDevanagari !== heard) logger.info("Shilpa Sharma pipeline: Deepgram wrote their words in another script: read in Devanagari");
     let text = brandHeard(better?.text || inDevanagari);
-    let language = better?.text ? String(better.language || "").slice(0, 2) : this.heardLanguage;
+    let language = englishHeard ? "en" : better?.text ? String(better.language || "").slice(0, 2) : this.heardLanguage;
     /* A word or two can't tell a new language: Sarvam heard a name ("चारू") as Gujarati "સારું" (fine, okay), so it wasn't
        taken as her name and she went on in Gujarati (18 Nov). Unless the conversation is already in that language,
        Deepgram's words (Hindi or English) are taken instead. */
@@ -1491,7 +1518,7 @@ class PipelineCall {
       wordsOf(text).length < FEWEST_WORDS_FOR_A_LANGUAGE &&
       heard.trim()
     ) {
-      logger.info(`Swati pipeline: "${language}" heard in a word or two: taken as Deepgram heard it, in the conversation's language`);
+      logger.info(`Shilpa Sharma pipeline: "${language}" heard in a word or two: taken as Deepgram heard it, in the conversation's language`);
       text = brandHeard(ownLetters ? heard : toDevanagariLetters(heard));
       language = this.heardLanguage || "hi";
     }
@@ -1525,31 +1552,31 @@ class PipelineCall {
          meanwhile (to someone near them) isn't for her. (26 Nov 2026) */
       const wish = this.waitingForSenior ? waitingRequest(text) : "";
       if (wish && Date.now() > this.followUpUntil) {
-        logger.info(`Swati pipeline: on hold for the senior, the caller said "${text.slice(0, 60)}" (${wish})`);
+        logger.info(`Shilpa Sharma pipeline: on hold for the senior, the caller said "${text.slice(0, 60)}" (${wish})`);
         this.followUpUntil = Date.now() + FOLLOW_UP_MS;
         void this.respond(undefined, wish === "stop" ? WAIT_STOP_NOTE(text) : WAIT_ASK_NOTE(text));
         return;
       }
       // A conference with the team: she listens, and answers only when someone says her name — or just after her line to
-      // it ("स्वाति?" … "जी, मैं सुन रही हूँ।" … "कल सुबह 10 बजे का पिकअप नोट कर लो"): those words are hers too, once
+      // it ("शिल्पा शर्मा?" … "जी, मैं सुन रही हूँ।" … "कल सुबह 10 बजे का पिकअप नोट कर लो"): those words are hers too, once
       /* …but not words said to someone else by name, even just after her line: "रिशव भाई, बोल रहे हो?" to the senior
          was answered "जी, बताइए, सुन रही हूँ" (28 Nov 2026) */
       if (!named && Date.now() <= this.followUpUntil && toSomeoneElse(text)) {
-        logger.info(`Swati pipeline: 3-way call, said to someone else by name (she stays quiet): "${text.slice(0, 60)}"`);
+        logger.info(`Shilpa Sharma pipeline: 3-way call, said to someone else by name (she stays quiet): "${text.slice(0, 60)}"`);
         return;
       }
       if (!named && Date.now() > this.followUpUntil) {
         // (in the logs: when she stays quiet although they called her, whether her name was heard as something else)
-        logger.info(`Swati pipeline: 3-way call, heard without her name (she stays quiet): "${text.slice(0, 60)}"`);
+        logger.info(`Shilpa Sharma pipeline: 3-way call, heard without her name (she stays quiet): "${text.slice(0, 60)}"`);
         return;
       }
       this.followUpUntil = 0;
-      if (!named) logger.info("Swati pipeline: 3-way call, the words after her line to her name: she answers them");
-      /* Only her name ("स्वाति?"), "सुन रही हो?" / "कॉल पर हो?" with it, or "नोट कर लो": her fixed line at once (made
+      if (!named) logger.info("Shilpa Sharma pipeline: 3-way call, the words after her line to her name: she answers them");
+      /* Only her name ("शिल्पा शर्मा?"), "सुन रही हो?" / "कॉल पर हो?" with it, or "नोट कर लो": her fixed line at once (made
          ahead, no model), and what they say next is hers (23 Nov 2026: called by name in a 3-way call, she said nothing) */
       const line = named ? calledFor(text) : "";
       if (line) {
-        logger.info(`Swati pipeline: called by name in the 3-way call (${line}): her line at once`);
+        logger.info(`Shilpa Sharma pipeline: called by name in the 3-way call (${line}): her line at once`);
         this.followUpUntil = Date.now() + FOLLOW_UP_MS;
         void this.respond(WHEN_CALLED[english ? "en" : "hi"][line]);
         return;
@@ -1563,7 +1590,7 @@ class PipelineCall {
     // The intro video is still talking: only their name is answered now (see introPlaying)
     if (this.introPlaying && !this.heardName) {
       this.answerAfterIntro = true;
-      logger.info("Swati pipeline: heard while the intro video talks: answered once it has asked their name");
+      logger.info("Shilpa Sharma pipeline: heard while the intro video talks: answered once it has asked their name");
       return;
     }
     // (an OTP said while one is awaited for "call me now": the model is told it is the code — see otpHeardNote)
@@ -1580,7 +1607,7 @@ class PipelineCall {
     if (!/^\d{6}$/.test(code)) return "";
     const chat = await Chat.findOne({ sessionId: this.sessionId }).select({ "callNow.status": 1 }).lean<any>().catch(() => null);
     if (chat?.callNow?.status !== "otp") return "";
-    logger.info(`Swati pipeline: the OTP for "call me now" heard (${this.sessionId}): the model is told to check it`);
+    logger.info(`Shilpa Sharma pipeline: the OTP for "call me now" heard (${this.sessionId}): the model is told to check it`);
     return `THEY JUST SAID THE WHATSAPP OTP: ${code}. Call call_me_now with code "${code}" now, before saying anything else. Never tell them they refused it.`;
   }
 
@@ -1601,7 +1628,7 @@ class PipelineCall {
       this.joined.set(itemId, { message: turn.message, at, part: text });
       // (the question is now both parts: Deepgram's words for the last part alone don't stand for it)
       this.turnHeard = "";
-      logger.info("Swati pipeline: their words joined to what they said just before (no answer in between)");
+      logger.info("Shilpa Sharma pipeline: their words joined to what they said just before (no answer in between)");
       return;
     }
     const message: ChatCompletionUserMessageParam = { role: "user", content: text };
@@ -1644,7 +1671,7 @@ class PipelineCall {
     const readOut = !fixed && !extra && Boolean(this.lastShown) && (SPEAK_ALOUD.test(heardNow) || yesToHear);
     if (readOut) {
       fixed = this.lastShown;
-      logger.info(`Swati pipeline: asked to hear it${yesToHear ? " (yes to her offer)" : ""}: she reads out what is on their screen`);
+      logger.info(`Shilpa Sharma pipeline: asked to hear it${yesToHear ? " (yes to her offer)" : ""}: she reads out what is on their screen`);
     }
     if (readOut || !fixed) {
       this.lastShown = "";
@@ -1726,7 +1753,7 @@ class PipelineCall {
     const askedEnglish = askedFor === "English";
     const askedHindi = askedFor === "Hindi" || askedFor === "Hinglish";
     const askedOther = askedFor && !askedEnglish && !askedHindi ? askedFor : "";
-    const englishSentence = askedEnglish || (!askedFor && !dialectNow && english && englishWords >= 3 && !(earlierInHindi && englishWords <= 6));
+    const englishSentence = askedEnglish || (!askedFor && !dialectNow && english && englishWords >= 3 && !(earlierInHindi && englishWords <= 3));
     const fillers = askedOther ? undefined : punjabi ? FILLERS.pa : englishSentence ? FILLERS.en : hindi || english ? FILLERS.hi : undefined;
     /* Her last line asked for their number: what they read out since then is judged as one number, whatever the pieces it
        came in ("63", "9649", "74": 25 Nov 2026 she read back 634-950-000, made up, and then the 8 digits 63964974 as their
@@ -1753,12 +1780,12 @@ class PipelineCall {
     const fillerAllowed = this.repliesSinceShortLine > REPLIES_WITHOUT_SHORT_LINE;
     /* "Hello?" in the middle of the call (she had gone quiet): she says she is there and carries on. In a call tested she
        answered it as a new conversation ("अच्छा जी। Namaskar. Batayein, aap kis baare mein jaanna chahenge?") */
-    // (once their name is known: asked for it, "स्वाति" may be theirs)
+    // (once their name is known: asked for it, "शिल्पा शर्मा" may be theirs)
     const checkingIn = !fixed && !extra && !afterTool && this.named && isCheckingIn(lastWords) && this.history.filter((m) => m.role === "user").length > 1;
     /* Only "no" ("नो", "नहीं") when her last line didn't ask whether they need anything else (it may have been cut off
        mid-answer): not a goodbye. She can't end the call in this reply (end_conversation isn't offered) and is told so. */
     const notGoodbye = !fixed && !extra && !afterTool && isBareNo(lastWords) && !askedAnythingElse(this.lastSaid);
-    if (notGoodbye) logger.info("Swati pipeline: only \"no\", and she hadn't asked whether they need anything else: not a goodbye");
+    if (notGoodbye) logger.info("Shilpa Sharma pipeline: only \"no\", and she hadn't asked whether they need anything else: not a goodbye");
     /* The call now (website): offered once, and their yes to her offer goes straight to call_me_now (27 Nov 2026:
        "हाँ मेरी बात कराओ अभी" — asking again to talk to someone — got the whole offer said again) */
     const callNowOn = Boolean(this.options.website && this.options.callNow) && !this.callNowOff;
@@ -1804,8 +1831,8 @@ class PipelineCall {
         : { phone: "", confirmed: false };
     const sendKnown = Boolean(known.phone) && known.confirmed && !CALL_NO.test(lastWords.replace(/भेज(?:ी|ा)?\s*नहीं|नहीं\s*भेज\S*|nahi\s*bhej\w*/giu, ""));
     const askKnown = Boolean(known.phone) && !sendKnown;
-    if (known.phone) logger.info(`Swati pipeline: WhatsApp asked again, their number (…${known.phone.slice(-4)}) known in this call: ${sendKnown ? "sent" : "said back"}, not asked for`);
-    if (numberUnclear) logger.info("Swati pipeline: their answer to the number for WhatsApp isn't clear: asked once more");
+    if (known.phone) logger.info(`Shilpa Sharma pipeline: WhatsApp asked again, their number (…${known.phone.slice(-4)}) known in this call: ${sendKnown ? "sent" : "said back"}, not asked for`);
+    if (numberUnclear) logger.info("Shilpa Sharma pipeline: their answer to the number for WhatsApp isn't clear: asked once more");
     const lastTools = afterTool ? ([...this.history].reverse().find((m) => m.role === "assistant")?.tool_calls ?? []) : [];
     const justSent = lastTools.some((c) => c.type === "function" && c.function.name === "send_package_details");
     // (call_me_now only when they want it: their yes, their own ask, or a call now under way)
@@ -1827,8 +1854,8 @@ class PipelineCall {
       lastTools.some((c) => c.type === "function" && CALL_TOOLS.has(c.function.name));
     const offerHeld = Boolean(this.options.website) && !fixed && !asksForCall;
     const noCallOffer = sendOnWhatsApp || sendKnown || askKnown || justSent || offerHeld;
-    if (sendOnWhatsApp) logger.info("Swati pipeline: their yes to the number for WhatsApp: the details are sent now");
-    if (yesToCallNow) logger.info("Swati pipeline: their yes to the call now: call_me_now");
+    if (sendOnWhatsApp) logger.info("Shilpa Sharma pipeline: their yes to the number for WhatsApp: the details are sent now");
+    if (yesToCallNow) logger.info("Shilpa Sharma pipeline: their yes to the call now: call_me_now");
     /* The website's call (27 Nov 2026): "blah blah blah" (nothing to answer), and whether their message is a general
        question (maths, pizza, cloud prices…), asked of the model now while the rest is got ready — they decide her reply
        below (chat.offtopic offTopicStep). Never about our subjects, nor in the middle of a step. */
@@ -1885,7 +1912,7 @@ class PipelineCall {
          लेती हूँ। … जी, मैं आपका कॉल-बैक अनुरोध नोट कर लेती हूँ। …" — her line, then the model's own copy of it) */
       const core = sameSentence(sentence);
       if (core.length > 12 && kept.some((k) => sameSentence(k) === core)) {
-        logger.info(`Swati pipeline: a sentence already said in this reply was left out ("${sentence.slice(0, 50)}")`);
+        logger.info(`Shilpa Sharma pipeline: a sentence already said in this reply was left out ("${sentence.slice(0, 50)}")`);
         return;
       }
       const text = forSpeech(sentence);
@@ -1900,7 +1927,7 @@ class PipelineCall {
         this.ws.send(audio);
         if (first) {
           first = false;
-          logger.info(`Swati pipeline: first sound ${Date.now() - reply.startedAt} ms after she began (${Date.now() - this.finishedAt} ms after the visitor finished)`);
+          logger.info(`Shilpa Sharma pipeline: first sound ${Date.now() - reply.startedAt} ms after she began (${Date.now() - this.finishedAt} ms after the visitor finished)`);
         }
       };
       const begin = (audio: boolean) => {
@@ -1980,7 +2007,7 @@ class PipelineCall {
        reply; the rest follows in one take, carrying on from it (ElevenLabs is given that sentence, so the voice and
        its flow stay the same). Sentence by sentence otherwise only to keep her use of their name to the first mention. */
     let firstSaid = "";
-    // Only checking she is there ("स्वाति, सुन रही हो?", "hello?"): she says so at once (made ahead), and the model, told
+    // Only checking she is there ("शिल्पा शर्मा, सुन रही हो?", "hello?"): she says so at once (made ahead), and the model, told
     // it was said (STILL_THERE), only picks up where they were
     if (checkingIn) {
       say(WHEN_CALLED[english ? "en" : "hi"].name, true);
@@ -1995,7 +2022,7 @@ class PipelineCall {
         if (next && holdFirst(next[0])) {
           // (kept in `written`: the whole answer comes in flush(true), and a long one is said as its overview)
           firstSaid = " ";
-          logger.info("Swati pipeline: her first sentence is long or a list: held until the whole answer is in");
+          logger.info("Shilpa Sharma pipeline: her first sentence is long or a list: held until the whole answer is in");
         } else if (next) {
           written = next[1];
           firstSaid = name.apply(next[0]) || " ";
@@ -2015,7 +2042,7 @@ class PipelineCall {
       if (extra === BACK_FROM_HOLD || extra === BACK_IN_CHAT) {
         const ask = [...sentences].reverse().find((s) => /[?？]\s*$/.test(s));
         const keep = sentences.filter((s) => s === ask || RECALLS_TOPIC.test(s));
-        if (keep.length < sentences.length) logger.info(`Swati pipeline: back from hold / in the chat: ${sentences.length - keep.length} sentence(s) explaining it again left out`);
+        if (keep.length < sentences.length) logger.info(`Shilpa Sharma pipeline: back from hold / in the chat: ${sentences.length - keep.length} sentence(s) explaining it again left out`);
         sentences.splice(0, sentences.length, ...keep);
       }
       /* Not asked for a call: her offer of the call now / a call back left out, and her question instead of it when none
@@ -2027,7 +2054,7 @@ class PipelineCall {
         const left = sentences.filter((s) => !ANYTHING_ELSE_ASKED.test(s));
         if (left.length < sentences.length) {
           offerLeftOut = true;
-          logger.info("Swati pipeline: asking for their number: her \"anything else?\" after it left out");
+          logger.info("Shilpa Sharma pipeline: asking for their number: her \"anything else?\" after it left out");
           sentences.splice(0, sentences.length, ...left);
         }
       }
@@ -2035,7 +2062,7 @@ class PipelineCall {
         const left = sentences.filter((s) => !CALL_OFFER_SAID.test(s) && !offersCallNow(s));
         if (left.length < sentences.length) {
           offerLeftOut = true;
-          logger.info("Swati pipeline: not asked for a call: her offer of one left out");
+          logger.info("Shilpa Sharma pipeline: not asked for a call: her offer of one left out");
           if (!left.some((s) => /[?？]\s*$/.test(s))) left.push(englishSentence ? ANYTHING_ELSE.en : ANYTHING_ELSE.hi);
           sentences.splice(0, sentences.length, ...left);
         }
@@ -2055,7 +2082,7 @@ class PipelineCall {
       ) {
         shownOnScreen = answer;
         this.lastShown = answer;
-        logger.info(`Swati pipeline: a long answer (${answer.split(/\s+/).length} words): written in the chat, she says it is there`);
+        logger.info(`Shilpa Sharma pipeline: a long answer (${answer.split(/\s+/).length} words): written in the chat, she says it is there`);
         // Ending with a question of hers: she says that question (their yes answers it); else she offers to say it aloud
         const question = /[?？]\s*$/.test(sentences[sentences.length - 1] || "") ? sentences[sentences.length - 1] : "";
         this.offeredAloud = !question;
@@ -2095,7 +2122,7 @@ class PipelineCall {
       const verdict = await this.isOnlyName(quickName);
       if (!live()) return;
       if (verdict === false) {
-        logger.info(`Swati pipeline: "${quickName}" is not a name: she asks for it again (${this.sessionId})`);
+        logger.info(`Shilpa Sharma pipeline: "${quickName}" is not a name: she asks for it again (${this.sessionId})`);
         notName = quickName;
         quickName = "";
         this.notNameTimes++;
@@ -2139,7 +2166,7 @@ class PipelineCall {
         if (spoken) {
           approved = spoken;
           traceStep(this.sessionId, this.options.website ? "voice" : "phone", "approved", String(match!.answer.question || match!.answer.id || ""));
-          logger.info(`Swati pipeline: approved answer ${match!.answer.id ?? ""} said (${match!.how}${match!.how === "similar" ? ` ${match!.score.toFixed(2)}` : ""}), no reply from the model`);
+          logger.info(`Shilpa Sharma pipeline: approved answer ${match!.answer.id ?? ""} said (${match!.how}${match!.how === "similar" ? ` ${match!.score.toFixed(2)}` : ""}), no reply from the model`);
         }
       }
       if (!live()) return;
@@ -2157,7 +2184,7 @@ class PipelineCall {
     if (offTopic) {
       traceStep(this.sessionId, this.options.website ? "voice" : "phone", "reply", `${offTopic} question: fixed words`);
       logger.info(
-        `Swati pipeline: ${offTopic === "system" ? "a question about the chatbot's own system" : offTopic === "coding" ? "a request for code" : "a request to write a letter / message (or for abusive words)"} — her fixed line, no reply from the model`
+        `Shilpa Sharma pipeline: ${offTopic === "system" ? "a question about the chatbot's own system" : offTopic === "coding" ? "a request for code" : "a request to write a letter / message (or for abusive words)"} — her fixed line, no reply from the model`
       );
     }
     /* Off-topic in the website's call — a general question, nonsense, or one of those just above: its step by the chat's
@@ -2184,7 +2211,7 @@ class PipelineCall {
               ? nonsenseLine(lang, calledName)
               : "";
       if (words) offTopicWords = words;
-      logger.info(`Swati pipeline: off-topic (${offTopic || (generalNow ? "general question" : "nonsense")}), ${offBefore} before it in this chat: ${step}`);
+      logger.info(`Shilpa Sharma pipeline: off-topic (${offTopic || (generalNow ? "general question" : "nonsense")}), ${offBefore} before it in this chat: ${step}`);
     }
     // Code, or the system's insides, in the model's reply (a backstop): never said, her fixed line instead
     let leaked: "coding" | "system" | null = null;
@@ -2346,7 +2373,7 @@ class PipelineCall {
               written = line;
               text = `${firstSaid.trim() ? `${firstSaid.trim()} ` : ""}${line}`;
               toolCalls.length = 0;
-              logger.warn(`Swati pipeline: her reply showed ${leaked === "coding" ? "code" : "the system's insides"} — her fixed line said instead`);
+              logger.warn(`Shilpa Sharma pipeline: her reply showed ${leaked === "coding" ? "code" : "the system's insides"} — her fixed line said instead`);
               break;
             }
             flush(false);
@@ -2404,8 +2431,12 @@ class PipelineCall {
           } else {
             const ask = this.options.afterName;
             this.options.afterName = undefined;
-            text = englishSentence
-              ? `Thank you, ${call} ji. ${ask ? ask.en : "Please tell me, how can I help you?"}`
+            // (a name alone says nothing about their language: the call's, set by her video, or what they spoke)
+            const inEnglish = englishSentence || (this.heardLanguage === "en" && lastWords.trim().split(/\s+/).length <= 4);
+            // (an English line with their name in English letters: "चारु" → "Charu")
+            const roman = inEnglish && /[\u0900-\u097F]/.test(call) ? (await toHinglish(call).catch(() => call)).replace(/[.।]+$/u, "").trim() || call : call;
+            text = inEnglish
+              ? `Thank you, ${roman} ji. ${ask ? ask.en : "Please tell me, how can I help you?"}`
               : `धन्यवाद, ${call} जी। ${ask ? ask.hi : "बताइए, किस तरह मदद कर सकती हूँ?"}`;
           }
           written = text;
@@ -2448,7 +2479,7 @@ class PipelineCall {
         }
       }
       if (!fixed && !approved && !offTopicWords && !quickName) traceStep(this.sessionId, this.options.website ? "voice" : "phone", "openai", env.OPENAI_MODEL, Date.now() - reply.startedAt);
-      if (!fixed) logger.info(`Swati pipeline: reply written in ${Date.now() - reply.startedAt} ms${servedAt === "priority" ? " (priority)" : ""}${toolCalls.length ? ` (tools: ${toolCalls.map((c) => c.name).join(", ")})` : ""}`);
+      if (!fixed) logger.info(`Shilpa Sharma pipeline: reply written in ${Date.now() - reply.startedAt} ms${servedAt === "priority" ? " (priority)" : ""}${toolCalls.length ? ` (tools: ${toolCalls.map((c) => c.name).join(", ")})` : ""}`);
       flush(true);
       await Promise.all([queue, shownQueue]);
       if (!live()) return;
@@ -2462,7 +2493,7 @@ class PipelineCall {
       const lastHeard = [...this.history].reverse().find((m) => m.role === "user")?.content;
       // (distress or thoughts of self-harm the same: never a warning, never the call ended for it)
       const apologised = typeof lastHeard === "string" && (isApology(lastHeard) || isDistress(lastHeard));
-      if (apologised && WARNING_SAID.test(reply.spoken)) logger.info("Swati pipeline: they apologised: no warning counted");
+      if (apologised && WARNING_SAID.test(reply.spoken)) logger.info("Shilpa Sharma pipeline: they apologised: no warning counted");
       // Her own warning for abusive words (the website's call): one more for this chat, as the website filter's are
       if (!fixed && !apologised && this.options.abuseIp && WARNING_SAID.test(reply.spoken)) void this.countWarning(reply.spoken, String(lastHeard || ""));
       const calls = toolCalls.filter((c) => c.id && c.name);
@@ -2476,7 +2507,7 @@ class PipelineCall {
         this.options.tools?.some((t) => t.type === "function" && t.function.name === "transfer_to_team") &&
         !calls.some((c) => c.name === "transfer_to_team")
       ) {
-        logger.info("Swati pipeline: her handover line without the transfer: the call is handed over");
+        logger.info("Shilpa Sharma pipeline: her handover line without the transfer: the call is handed over");
         calls.push({ id: `call_${randomUUID().replace(/-/g, "")}`, name: "transfer_to_team", arguments: JSON.stringify({ topic: "", stay_on_call: true }) });
       }
       // (only for a message abusive itself: her closing line for "ok" or "sorry" — the model's mistake — ends nothing)
@@ -2488,14 +2519,14 @@ class PipelineCall {
         !calls.some((c) => c.name === "end_conversation") &&
         (await reallyAbusive(String(lastHeard || "")))
       ) {
-        logger.info("Swati pipeline: her closing line for abusive words: the call ends");
+        logger.info("Shilpa Sharma pipeline: her closing line for abusive words: the call ends");
         calls.push({ id: `call_${randomUUID().replace(/-/g, "")}`, name: "end_conversation", arguments: "{}" });
       } else if (fixed && this.endAfterLine && !calls.some((c) => c.name === "end_conversation")) {
         this.endAfterLine = false;
-        logger.info("Swati pipeline: her closing line for obscene words: the call ends");
+        logger.info("Shilpa Sharma pipeline: her closing line for obscene words: the call ends");
         calls.push({ id: `call_${randomUUID().replace(/-/g, "")}`, name: "end_conversation", arguments: "{}" });
       } else if (!fixed && this.options.endOnAbuseClosing && CLOSING_SAID.test(reply.spoken))
-        logger.info("Swati pipeline: her closing line, but what they said isn't abusive: the call goes on");
+        logger.info("Shilpa Sharma pipeline: her closing line, but what they said isn't abusive: the call goes on");
       if (kept.length) this.repliesSinceName = name.said() || nameLine ? 0 : this.repliesSinceName + 1;
       /* Off-topic in this call (code, the system, a general question — her Module 31 lines for one —, flirting): counted
          for the chat, with the developers' WhatsApp alert past the number set (chat.offtopic), as in the typed chat. A
@@ -2551,7 +2582,7 @@ class PipelineCall {
       });
     } catch (error: any) {
       if (!live()) return;
-      logger.error(`Swati pipeline: reply failed: ${error?.message}`);
+      logger.error(`Shilpa Sharma pipeline: reply failed: ${error?.message}`);
       this.reply = null;
       if (reply.spoken) this.history.push({ role: "assistant", content: reply.spoken });
       this.emit({ type: "response.done", response: { id: reply.id, status: "failed", output: [] } });
@@ -2593,6 +2624,7 @@ class PipelineCall {
         // Said already, outside the call (the website's intro video): part of the conversation, not said again
         const text = String(event.text || "").trim().slice(0, 600);
         if (text) {
+          if (!this.heardLanguage) this.heardLanguage = /[\u0900-\u097F]/.test(text) ? "hi" : "en";
           this.history.push({ role: "assistant", content: text });
           this.lastSaid = text;
           /* It asked their name ("आपको किस नाम से संबोधित करूँ?"): their answer is their name and is saved, even when a
@@ -2614,14 +2646,14 @@ class PipelineCall {
         const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : "?");
         logger.info(
           event.resumed
-            ? "Swati pipeline: the website let her voice go on (no turn came of what was said over her)"
-            : `Swati pipeline: the website held her voice: the visitor's voice came over hers (mic ${n(event.loudest)}, bar ${n(event.bar)}, echo share ${n(event.coupling)})`
+            ? "Shilpa Sharma pipeline: the website let her voice go on (no turn came of what was said over her)"
+            : `Shilpa Sharma pipeline: the website held her voice: the visitor's voice came over hers (mic ${n(event.loudest)}, bar ${n(event.bar)}, echo share ${n(event.coupling)})`
         );
         break;
       }
       case "pipeline.levels": {
         const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : "?");
-        logger.info(`Swati pipeline: while she talked the mic reached ${n(event.loudest)} (a voice had to pass ${n(event.bar)}; echo share ${n(event.coupling)})`);
+        logger.info(`Shilpa Sharma pipeline: while she talked the mic reached ${n(event.loudest)} (a voice had to pass ${n(event.bar)}; echo share ${n(event.coupling)})`);
         break;
       }
       case "pipeline.intro": {
@@ -2636,7 +2668,7 @@ class PipelineCall {
       case "pipeline.hold":
         this.onHold = Boolean(event.on);
         if (this.onHold) {
-          logger.info("Swati pipeline: on hold: she stops, and says nothing until it is off");
+          logger.info("Shilpa Sharma pipeline: on hold: she stops, and says nothing until it is off");
           this.cancelReply();
         }
         break;
@@ -2673,7 +2705,7 @@ class PipelineCall {
             this.greetingOn = false;
             clearTimeout(this.greetingTimer);
             this.heardUntil = Math.max(this.heardUntil, this.streamSeconds);
-            logger.info("Swati pipeline: the greeting was said to its end: she listens now");
+            logger.info("Shilpa Sharma pipeline: the greeting was said to its end: she listens now");
           }
         }
         break;
@@ -2708,7 +2740,7 @@ class PipelineCall {
           break;
         }
         this.replyGiven = false;
-        // Something typed cuts Swati off; tool results don't (she may still be saying "जी, एक सेकंड")
+        // Something typed cuts Shilpa Sharma off; tool results don't (she may still be saying "जी, एक सेकंड")
         if (this.history[this.history.length - 1]?.role === "user" && this.talking()) this.interrupt();
         void this.respond();
         break;
@@ -2807,7 +2839,7 @@ export type PipelineOptions = {
   afterName?: { hi: string; en: string };
 };
 
-/** Starts Swati's call on a socket that has already been claimed (AI Calling's phone lines), with options of its own */
+/** Starts Shilpa Sharma's call on a socket that has already been claimed (AI Calling's phone lines), with options of its own */
 export const startPipelineCall = (socket: CallSocket, sessionId: string, instructions: string, name: string, close: () => void, options: PipelineOptions = {}) => {
   new PipelineCall(socket, sessionId, instructions, name, close, options);
 };

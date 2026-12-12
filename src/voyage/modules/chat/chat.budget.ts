@@ -1,5 +1,5 @@
 /*
- * Swati's Module 31 (v2.0, 24 Nov 2026) on the server: the chatbot's monthly AI and voice budget, and each visitor's
+ * Shilpa Sharma's Module 31 (v2.0, 24 Nov 2026) on the server: the chatbot's monthly AI and voice budget, and each visitor's
  * fair use of the typed chat, checked before any paid reply — never left to her prompt alone. Admin → Chatbot Settings →
  * Budget & Fair Use sets the figures (until then the module's proposed pilot ones, chatbot.runtime DEFAULT_BUDGET and
  * DEFAULT_FAIR_USE).
@@ -184,7 +184,7 @@ const sendAlert = async (t: Threshold, s: BudgetState): Promise<string> => {
     await transporter.sendMail({
       from: `"${process.env.FROM_NAME || "Ensis"}" <${process.env.FROM_EMAIL || process.env.SMTP_USER}>`,
       to: to.join(", "),
-      subject: `Swati chatbot: ${t.title}`,
+      subject: `Shilpa Sharma chatbot: ${t.title}`,
       html: `${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")}${admin ? `<p><a href="${admin}/chatbot/usage">Open Chatbot Usage</a></p>` : ""}`,
     });
     return to.join(", ");

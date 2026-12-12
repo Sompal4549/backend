@@ -1,5 +1,5 @@
 /**
- * Swati knows the team by name: the leadership as the website's About Us page shows it (admin → Pages & CMS →
+ * Shilpa Sharma knows the team by name: the leadership as the website's About Us page shows it (admin → Pages & CMS →
  * About Us → Our Team), read at start, every 10 minutes and whenever that section is saved. Until the page is read,
  * the page's own defaults. A team section switched off on the website: she names only the service team (chat.prompt).
  */
@@ -28,7 +28,7 @@ export const refreshTeam = async () => {
   try {
     leaders = membersOf((await getPage("aboutUs")).sections.ourTeam);
   } catch (error) {
-    logger.warn(`Swati: couldn't read the About Us team, keeping the last one (${(error as Error).message})`);
+    logger.warn(`Shilpa Sharma: couldn't read the About Us team, keeping the last one (${(error as Error).message})`);
   }
 };
 

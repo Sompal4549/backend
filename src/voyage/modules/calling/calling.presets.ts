@@ -2,7 +2,7 @@
  * AI Calling — the ready-made agents (admin → AI Calling → Voice Agents): the Ensis helpline for incoming calls,
  * and the follow-up for people who filled a form on the website. Added once by themselves when the server starts (so
  * a new database, like the live one, has them too), and again by hand with "Add ready-made agents".
- * Swati's own rules (persona, Hindi style, prices, grief tone, call backs, ending) come first; these add what is
+ * Shilpa Sharma's own rules (persona, Hindi style, prices, grief tone, call backs, ending) come first; these add what is
  * special about each kind of call.
  */
 import { logger } from "../../utils/logger";
@@ -12,11 +12,11 @@ import { VoiceAgent } from "../../models/calling/VoiceAgent.model";
 export const PRESET_AGENTS = [
   {
     preset: "helpline",
-    name: "Swati — Ensis Helpline",
+    name: "Shilpa Sharma — Ensis Helpline",
     description: "Answers calls to the Ensis number: products, prices, clinic setup, call backs",
     direction: "inbound",
-    greeting: "नमस्ते। मैं स्वाति हूँ। एन्सिस की ओर से आपका स्वागत करती हूँ। आपको किस नाम से बुलाऊँ?",
-    greetingAgain: "नमस्ते {name} जी, मैं स्वाति, एन्सिस से। आपसे दोबारा बात करके अच्छा लगा। बताइए, आज मैं आपकी क्या सहायता कर सकती हूँ?",
+    greeting: "नमस्ते। मैं शिल्पा शर्मा हूँ। एन्सिस की ओर से आपका स्वागत करती हूँ। आपको किस नाम से बुलाऊँ?",
+    greetingAgain: "नमस्ते {name} जी, मैं शिल्पा शर्मा, एन्सिस से। आपसे दोबारा बात करके अच्छा लगा। बताइए, आज मैं आपकी क्या सहायता कर सकती हूँ?",
     outboundGreeting: "",
     instructions: "You answer the Ensis phone. Callers ask about Ayurvedic and Panchkarma equipment, spa furniture, prices, quotations, clinic or spa setup, delivery and warranty. Answer from the knowledge, never guess a price, and for a quotation or order connect them to the team or take a call back request. Keep every answer short; ask one question at a time.",
     useAiTraining: true,
@@ -24,12 +24,12 @@ export const PRESET_AGENTS = [
   },
   {
     preset: "form-followup",
-    name: "Swati — Website Form Follow-up",
+    name: "Shilpa Sharma — Website Form Follow-up",
     description: "Calls people who filled a form on the website (contact, enquiry, consultancy)",
     direction: "outbound",
     greeting: "",
     greetingAgain: "",
-    outboundGreeting: "नमस्ते {name} जी, मैं स्वाति, एन्सिस से बात कर रही हूँ। {purpose} क्या अभी दो मिनट बात हो सकती है?",
+    outboundGreeting: "नमस्ते {name} जी, मैं शिल्पा शर्मा, एन्सिस से बात कर रही हूँ। {purpose} क्या अभी दो मिनट बात हो सकती है?",
     instructions: "You call people who filled a form on the Ensis website. First ask if it is a good time; if not, ask when to call back and end politely. If yes, say in one line what they asked about, answer from the knowledge, and offer a call back from the team for a quotation. Never push.",
     useAiTraining: true,
     isDefault: false,

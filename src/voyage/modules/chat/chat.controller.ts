@@ -53,7 +53,7 @@ import ChatbotConfig from "../../models/chat/ChatbotConfig.model";
 import { toTenDigitMobile } from "./chat.schema";
 import ChatBlock from "../../models/chat/ChatBlock.model";
 import { contextFor, endingFor, getSettings as getTrainingSettings, search as searchKnowledge } from "./chat.training";
-import { nameByModel } from "./chat.names";
+import { isNameAnswer, nameByModel } from "./chat.names";
 import { CALL_NOW_VOICE, callAvailable, callInstructions, callNowNote, endCall, EXTEND_MINUTES, extendCall, isLive, isRealName, openCall, pipelineAvailable, preparePipelineCall } from "./chat.call";
 import { callAllowedByBudget, extensionAllowedByBudget, generalAllowance, levelNow, typedGate, type BudgetLevel, type TypedGate } from "./chat.budget";
 import { forVoice, fromSpeech, toHinglish } from "./chat.voice";
@@ -93,8 +93,8 @@ const HISTORY_LIMIT = 20;
 const WHATSAPP_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const DUPLICATE_ENQUIRY_MS = 24 * 60 * 60 * 1000;
 const CALLBACK_REPEAT_MS = 10 * 60 * 1000;
-const CHATBOT_SERVICE = "Chatbot (Swati)";
-const NO_QUESTION_PREFIX = "Started a chat with Swati on";
+const CHATBOT_SERVICE = "Chatbot (Shilpa Sharma)";
+const NO_QUESTION_PREFIX = "Started a chat with Shilpa Sharma on";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -285,7 +285,7 @@ const replyLanguageOf = (text: string) =>
         : "LANGUAGE FOR THIS REPLY: the visitor's own language, in the script they used.";
 
 // POST /api/chat/abuse { sessionId } — the website's filter caught an abusive message (it is never sent to the AI).
-// The fourth in one chat (with Swati's own warnings, see sendChatMessage) blocks the IP for a day (admin → Chat
+// The fourth in one chat (with Shilpa Sharma's own warnings, see sendChatMessage) blocks the IP for a day (admin → Chat
 // Visitors shows and lifts blocks).
 export const reportAbuse = asyncHandler(async (req: Request, res: Response) => {
   const { visitor } = visitorOf(req);
@@ -379,11 +379,11 @@ const notifyOnWhatsApp = async (
   // Values only the Opus wording uses (the AiSensy values above stay as they are)
   const [chatDoc, botNames, recipient] = await Promise.all([
     Chat.findOne({ sessionId }).select("_id language replyIn").lean<{ _id?: unknown; language?: string; replyIn?: string } | null>(),
-    getBotNames().catch(() => ({ en: "Swati" })),
+    getBotNames().catch(() => ({ en: "Shilpa Sharma" })),
     teamGreeting(adminNumber),
   ]);
   // The visitor's message in their language (Hindi, else English); the admin's in English; first names only
-  const bot = botNames.en || "Swati";
+  const bot = botNames.en || "Shilpa Sharma";
   const words = visitorText(langOfChat(chatDoc), bot);
   const opusValues: Record<string, string> = {
     ...values,
@@ -444,7 +444,7 @@ const routeRequest = async (sessionId: string, lead: { name: string; phone: stri
   void notifyAdmins({
     type: "CALLBACK",
     title: `${request.type === "sales-callback" ? "Callback" : "Quotation"} request from ${lead.name || "a visitor"}`,
-    message: `${lead.phone} · asked Swati on the website`,
+    message: `${lead.phone} · asked Shilpa Sharma on the website`,
     link: "/chatbot/inbox",
     team,
     actionRequired: true,
@@ -466,7 +466,7 @@ const routeRequest = async (sessionId: string, lead: { name: string; phone: stri
       $push: {
         "workflow.activity": {
           $each: [
-            { kind: "event", text: `${route.form} from the website — routed to ${team} (${route.priority}, reply within ${route.target})`, by: "Swati", at: new Date() },
+            { kind: "event", text: `${route.form} from the website — routed to ${team} (${route.priority}, reply within ${route.target})`, by: "Shilpa Sharma", at: new Date() },
             ...(assign ? [{ kind: "event", text: `Assigned to ${assign} (${rule?.note})`, by: "Notification Settings", at: new Date() }] : []),
           ],
           $slice: -200,
@@ -569,7 +569,7 @@ const RESTORE_MESSAGES = 40;
 // POST /api/chat/start — the name the visitor gives first (and how they like to be addressed). The chat is saved
 // under that name; if the same IP chatted under the same name before (and that chat has no verified number from
 // another device), the team sees it as the same chat. Its earlier messages are shown again only in the same browser
-// (same session): a matching name alone is not enough to reveal someone's history (Swati's script, privacy).
+// (same session): a matching name alone is not enough to reveal someone's history (Shilpa Sharma's script, privacy).
 export const startByName = asyncHandler(async (req: Request, res: Response) => {
   const sessionId = String(req.body.sessionId).trim();
   const pageUrl = String(req.body.pageUrl || "").slice(0, 500);
@@ -799,7 +799,7 @@ const saveTypedContact = async (o: {
       // A different number than the one verified with the OTP is not verified
       ...(o.phone && o.phone !== o.chat?.lead?.phone ? { $unset: { phoneVerifiedAt: "" } } : {}),
       $push: {
-        "workflow.activity": { $each: [{ kind: "event", text: `Visitor shared ${shared} in the chat (not verified)`, by: "Swati", at: new Date() }], $slice: -200 },
+        "workflow.activity": { $each: [{ kind: "event", text: `Visitor shared ${shared} in the chat (not verified)`, by: "Shilpa Sharma", at: new Date() }], $slice: -200 },
       },
       $setOnInsert: { visitorName: name },
     },
@@ -808,7 +808,7 @@ const saveTypedContact = async (o: {
 
   if (!(o.wantsCall && o.phone)) return;
   // One callback request, and one message to the team, however often it is asked for within a few minutes (in a call
-  // Swati saves the number and asks for the call back together); the check and the write are one step
+  // Shilpa Sharma saves the number and asks for the call back together); the check and the write are one step
   const added = await Chat.updateOne(
     { sessionId: o.sessionId, requests: { $not: { $elemMatch: { type: "sales-callback", createdAt: { $gte: new Date(Date.now() - CALLBACK_REPEAT_MS) } } } } },
     { $push: { requests: { type: "sales-callback", createdAt: new Date() } } }
@@ -897,7 +897,7 @@ export const sendChatMessage = asyncHandler(async (req: Request, res: Response) 
     return;
   }
 
-  // The team has taken the chat over (admin → Chat Conversations): the message is saved for them, Swati stays quiet
+  // The team has taken the chat over (admin → Chat Conversations): the message is saved for them, Shilpa Sharma stays quiet
   if (teamHasChat(chat)) {
     const previous = chat.messages?.[chat.messages.length - 1];
     const saved = previous?.role === "user" && previous.content.trim() === message;
@@ -952,7 +952,7 @@ export const sendChatMessage = asyncHandler(async (req: Request, res: Response) 
   /* The AI Training search for this question (its embedding is also how an approved answer is found by meaning), made
      alongside the rest; not for a question an approved answer has in these very words (no request at all then: made
      only if the reply does go to the model after all, see knowledge) */
-  // (admin → Demo Bot: a typed message reached Swati)
+  // (admin → Demo Bot: a typed message reached Shilpa Sharma)
   traceStep(sessionId, "chat", "message", message);
   let training: ReturnType<typeof contextFor> | null = exactAnswer(message) ? null : contextFor(message);
   // The team's script for the feeling in it (AI Training → Emotions), only if the model answers: the same embedding
@@ -994,7 +994,7 @@ export const sendChatMessage = asyncHandler(async (req: Request, res: Response) 
   const askingDetailWa = !askingPackageWa && asksForDetailsWhatsApp(message, herLastSaid);
   const wantsWhatsAppNow = askingPackageWa || askingDetailWa;
   const recentAsks = [...context.filter((m: { role: string }) => m.role === "user").slice(-3).map((m: { content: string }) => m.content), message].join(" \n ");
-  // A callback Swati is arranging (waiting for the WhatsApp OTP, or asking the time / language): a new number typed now
+  // A callback Shilpa Sharma is arranging (waiting for the WhatsApp OTP, or asking the time / language): a new number typed now
   // is the number for that call
   const ongoing = activeCallback(chat);
   const wantsCall = !wantsWhatsAppNow && (CALL_INTENT.test(recentAsks) || Boolean(ongoing));
@@ -1090,7 +1090,7 @@ export const sendChatMessage = asyncHandler(async (req: Request, res: Response) 
   if (!flow && !callTurn && !ongoing) {
     if (chat?.packageDetails?.status && !askingDetailWa) {
       packages = await typedPackageTurn(sessionId, chat.packageDetails, message, found.phone).catch((error: any) => {
-        logger.warn(`Swati: the package details step failed (${sessionId}): ${error?.message}`);
+        logger.warn(`Shilpa Sharma: the package details step failed (${sessionId}): ${error?.message}`);
         return undefined;
       });
     }
@@ -1102,7 +1102,7 @@ export const sendChatMessage = asyncHandler(async (req: Request, res: Response) 
         direct: true,
         resend: /dobara|fir\s*se|again|nahi\s*aaya|दोबारा/iu.test(message),
       }).catch((error: any) => {
-        logger.warn(`Swati: direct package WhatsApp failed (${sessionId}): ${error?.message}`);
+        logger.warn(`Shilpa Sharma: direct package WhatsApp failed (${sessionId}): ${error?.message}`);
         return undefined;
       });
     } else if (!packages && askingDetailWa) {
@@ -1113,7 +1113,7 @@ export const sendChatMessage = asyncHandler(async (req: Request, res: Response) 
         direct: true,
         customText: herLastSaid,
       }).catch((error: any) => {
-        logger.warn(`Swati: direct detail WhatsApp failed (${sessionId}): ${error?.message}`);
+        logger.warn(`Shilpa Sharma: direct detail WhatsApp failed (${sessionId}): ${error?.message}`);
         return undefined;
       });
     }
@@ -1203,7 +1203,7 @@ export const sendChatMessage = asyncHandler(async (req: Request, res: Response) 
     !closingWords && !flow && !callTurn && !packages && !contact.saved.length && !callbackSaved ? await findApprovedAnswer(message).catch(() => null) : null;
   const approvedWords = approved ? answerIn(approved.answer, languageOf(message) === "en" ? "en" : "hi") : undefined;
 
-  /* Swati's Module 31, before a reply from the model: the monthly budget and the visitor's fair use of the day. A death,
+  /* Shilpa Sharma's Module 31, before a reply from the model: the monthly budget and the visitor's fair use of the day. A death,
      an emergency, a complaint or a question about our services is never limited (until the whole budget is used); ordinary
      talk past its limit gets fixed words with the helpline instead of a reply (chat.budget). Also how many general
      questions she may still answer (the chat's limit, the visitor's day, the budget). */
@@ -1672,7 +1672,7 @@ export const sendChatMessage = asyncHandler(async (req: Request, res: Response) 
           { sessionId },
           {
             $set: { "lead.name": given, visitorName: given, "lead.salutation": first },
-            $push: { "workflow.activity": { $each: [{ kind: "event", text: `Visitor's name changed to ${given} in the chat`, by: "Swati", at: new Date() }], $slice: -200 } },
+            $push: { "workflow.activity": { $each: [{ kind: "event", text: `Visitor's name changed to ${given} in the chat`, by: "Shilpa Sharma", at: new Date() }], $slice: -200 } },
           },
           { timestamps: false }
         );
@@ -1946,7 +1946,7 @@ export const getChatById = asyncHandler(async (req: Request, res: Response) => {
 export const CALL_CHAT_FIELDS = { lead: 1, closed: 1, agent: 1, memory: 1, generalQuestions: 1, messages: { $slice: -EARLIER_IN_CALL } };
 
 /**
- * What Swati needs to start a spoken call on a chat (loaded with CALL_CHAT_FIELDS, or null for a new one): her
+ * What Shilpa Sharma needs to start a spoken call on a chat (loaded with CALL_CHAT_FIELDS, or null for a new one): her
  * instructions, the greeting she opens with and the name she calls them by.
  * `greeting`: another opening (a call she makes), given that name; `extra`: more rules (the phone's).
  */
@@ -1967,7 +1967,7 @@ export const callBrief = async (chat: any, o: { greeting?: (called: string) => s
   const greeting = await forVoice(withBotName(opening, names));
   const earlier = ((chat?.messages || []) as SavedMessage[]).filter(said).map((m) => ({ ...asTurn(m), at: m.createdAt }));
   // General questions: the chat's count so far (in the call she counts on from there herself); none from 90% of the
-  // monthly budget on (Swati's Module 31)
+  // monthly budget on (Shilpa Sharma's Module 31)
   const level = await levelNow().catch((): BudgetLevel => "ok");
   const general = generalAllowance({ chatUsed: chat?.generalQuestions || 0, chatLimit: generalLimit(), dayUsed: 0, dayLimit: 0, level });
   // (the website's call: the server checks each message for a general question and tells her — chat.pipeline)
@@ -1999,7 +1999,7 @@ export const startCall = asyncHandler(async (req: Request, res: Response) => {
     sendBlocked(res, block);
     return;
   }
-  // (Swati's Module 31: no new call once the month's ordinary budget is used up; the typed chat goes on, with the helpline)
+  // (Shilpa Sharma's Module 31: no new call once the month's ordinary budget is used up; the typed chat goes on, with the helpline)
   if (!callAvailable() || !(await callAllowedByBudget("website"))) {
     res.status(503).json({ success: false, code: "CALL_UNAVAILABLE", message: "Voice calls aren't available right now. Please type your message." });
     return;
@@ -2074,7 +2074,7 @@ const sameAnswerSaved = async (sessionId: string, text: string): Promise<boolean
 
 const saveTurnNow = async (o: CallTurn): Promise<string> => {
   const { sessionId, role, heard, visitor, visitorName } = o;
-  // Hindi (Swati's, spoken from Devanagari, and the visitor's, even when heard in Urdu letters) is shown and saved
+  // Hindi (Shilpa Sharma's, spoken from Devanagari, and the visitor's, even when heard in Urdu letters) is shown and saved
   // as Hinglish in Roman letters (the website shows it the same way); the visitor's words misheard by the speech
   // recognizer ("Ansys" or "NCS" for Ensis) are put right
   const text = role === "user" ? await fromSpeech(heard) : heard;
@@ -2133,7 +2133,7 @@ export const callTurn = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).json(ApiResponse.ok("Saved", { saved: true, text }));
 });
 
-/* Her offer of a call now: Swati's manual V1.4, Module 07 ("…यदि आपकी अनुमति हो, तो मैं अभी फ़ोन पर आपकी बात उनसे करवा
+/* Her offer of a call now: Shilpa Sharma's manual V1.4, Module 07 ("…यदि आपकी अनुमति हो, तो मैं अभी फ़ोन पर आपकी बात उनसे करवा
    देती हूँ…", 26 Nov 2026), or the earlier "अभी फ़ोन पर आपकी बात हमारे सीनियर अधिकारी से करवा दूँ, या कॉल-बैक…?" */
 const NOW_OFFERED =
   /(?:अभी|abhi|right\s*now).{0,80}(?:करवा\s*दूँ|करवा\s*दूं|करवा\s*देती|जुड़वा\s*दूँ|जोड़\s*देती|karwa\s*doon|karwa\s*du|karwa\s*deti|judwa\s*doon|jod\s*deti|connect\s+you)|connect\s+you.{0,80}right\s*now/iu;
@@ -2192,7 +2192,7 @@ const NUMBER_NOT_SAID = `THE VISITOR HAS NOT SAID THAT NUMBER in this conversati
 const confirmSavedFirst = (last4: string) =>
   `Their saved number hasn't been confirmed in this conversation, so nothing was sent. Ask: "क्या टीम आपको उसी नंबर पर कॉल करे जो ${last4} पर खत्म होता है?" and call request_callback (with no phone) only on their yes. Never say a request is noted or an OTP was sent before then.`;
 
-/** What Swati asked for in a call (the website's or a phone call): `output` goes back to her; `name`: a name she saved */
+/** What Shilpa Sharma asked for in a call (the website's or a phone call): `output` goes back to her; `name`: a name she saved */
 export const runCallTool = async (
   sessionId: string,
   name: string,
@@ -2205,7 +2205,7 @@ export const runCallTool = async (
     const said = String(args.name || "").trim().replace(/\s+/g, " ");
     // (a bare word is saved only once the model finds it a name — "हवस", "King", half a sentence were saved: 2 Dec 2026;
     // no answer in time: saved, as before)
-    const given = said && isRealName(said) && (await nameByModel(said, { sessionId })) !== false ? (await toHinglish(said)).replace(/[.।]+$/u, "").trim() : "";
+    const given = said && isRealName(said) && (await isNameAnswer(said, { sessionId })) ? (await toHinglish(said)).replace(/[.।]+$/u, "").trim() : "";
     let savedName = "";
     if (given && given.length <= 40 && /^\p{L}[\p{L}\p{M} .'-]+$/u.test(given)) {
       await Chat.updateOne({ sessionId }, { $set: { "lead.name": given, visitorName: given } });
@@ -2224,13 +2224,13 @@ export const runCallTool = async (
     // (only a number they said in this conversation, or the one already saved: never one the model made up)
     const savedPhone = valid ? String((await Chat.findOne({ sessionId }).select({ "lead.phone": 1 }).lean<any>())?.lead?.phone || "") : "";
     const unsaid = Boolean(valid) && valid !== savedPhone && !(await visitorGave(sessionId, valid));
-    if (unsaid) logger.warn(`Swati: update_visitor with a number the visitor didn't say (…${valid.slice(-4)}): not saved (${sessionId})`);
+    if (unsaid) logger.warn(`Shilpa Sharma: update_visitor with a number the visitor didn't say (…${valid.slice(-4)}): not saved (${sessionId})`);
     const phone = valid && !unsaid ? valid : undefined;
     const emailRaw = String(args.email || "").trim().toLowerCase();
     const email = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailRaw) && emailRaw.length <= 100 ? emailRaw : undefined;
     if (phone || email) {
       const chat = await Chat.findOne({ sessionId }).select({ lead: 1, enquiryId: 1, "workflow.status": 1 }).lean<any>();
-      await saveTypedContact({ sessionId, chat, phone, email, question: "Shared in a voice call with Swati", wantsCall: Boolean(phone), visitor });
+      await saveTypedContact({ sessionId, chat, phone, email, question: "Shared in a voice call with Shilpa Sharma", wantsCall: Boolean(phone), visitor });
       if (phone) saved.push("phone");
       if (email) saved.push("email");
     }
@@ -2255,17 +2255,17 @@ export const runCallTool = async (
     if (!phone) return { output: { ok: false, next: "no mobile number saved: ask for their 10-digit number" } };
     // The OTP goes only to a number they gave: said in this conversation, or their saved one once they confirmed it
     if (phone !== saved && !(await visitorGave(sessionId, phone))) {
-      logger.warn(`Swati: request_callback with a number the visitor didn't say (…${phone.slice(-4)}): no OTP sent (${sessionId})`);
+      logger.warn(`Shilpa Sharma: request_callback with a number the visitor didn't say (…${phone.slice(-4)}): no OTP sent (${sessionId})`);
       return { output: { ok: false, next: NUMBER_NOT_SAID } };
     }
     // (a phone call: the saved number is the caller's own, from the call itself, and already confirmed)
     if (phone === saved && !sessionId.startsWith("phone-") && !(await savedConfirmed(sessionId, saved))) {
-      logger.info(`Swati: request_callback on the saved number before they confirmed it (…${saved.slice(-4)}): asked first (${sessionId})`);
+      logger.info(`Shilpa Sharma: request_callback on the saved number before they confirmed it (…${saved.slice(-4)}): asked first (${sessionId})`);
       return { output: { ok: false, next: confirmSavedFirst(saved.slice(-4)) } };
     }
     const when = String(args.preferred_time || "").trim().slice(0, 80);
     const language = String(args.language || "").trim().slice(0, 40);
-    await saveTypedContact({ sessionId, chat, phone, question: `Asked for a call back in a voice call with Swati${when ? ` (preferred time: ${when})` : ""}`, wantsCall: true, visitor });
+    await saveTypedContact({ sessionId, chat, phone, question: `Asked for a call back in a voice call with Shilpa Sharma${when ? ` (preferred time: ${when})` : ""}`, wantsCall: true, visitor });
     const verifiedAt = phone === chat?.lead?.phone && chat?.phoneVerifiedAt ? chat.phoneVerifiedAt : null;
     const { step, complete } = await startCallback({
       sessionId,
@@ -2336,7 +2336,7 @@ export const runCallTool = async (
     if (/^[6-9]\d{9}$/.test(asked)) {
       const saved = String((await Chat.findOne({ sessionId }).select({ "lead.phone": 1 }).lean<any>())?.lead?.phone || "");
       if (asked !== saved && !(await visitorGave(sessionId, asked))) {
-        logger.warn(`Swati: call_me_now with a number the visitor didn't say (…${asked.slice(-4)}): no call, no OTP (${sessionId})`);
+        logger.warn(`Shilpa Sharma: call_me_now with a number the visitor didn't say (…${asked.slice(-4)}): no call, no OTP (${sessionId})`);
         return { output: { ok: false, next: NUMBER_NOT_SAID } };
       }
     }
@@ -2418,7 +2418,7 @@ export const runCallTool = async (
     const saved = String((await Chat.findOne({ sessionId }).select({ "lead.phone": 1 }).lean<any>())?.lead?.phone || "");
     // (only a number they said in this conversation, never one the model made up)
     if (said && said !== saved && !(await visitorGave(sessionId, said))) {
-      logger.warn(`Swati: send_package_details with a number the visitor didn't say (…${said.slice(-4)}): nothing sent (${sessionId})`);
+      logger.warn(`Shilpa Sharma: send_package_details with a number the visitor didn't say (…${said.slice(-4)}): nothing sent (${sessionId})`);
       return { output: { ok: false, next: NUMBER_NOT_SAID } };
     }
     // (the website's call: their saved number confirmed by its last four digits first; a phone call's own number is theirs)
@@ -2467,17 +2467,17 @@ export const runCallTool = async (
     };
   }
   const onPhone = sessionId.startsWith("phone-");
-  /* Swati's Module 31: a call with a real need or a genuine enquiry going on isn't cut off at its length — she asks for
+  /* Shilpa Sharma's Module 31: a call with a real need or a genuine enquiry going on isn't cut off at its length — she asks for
      more time in its last minutes (the website's call and phone calls alike; the website moves its own end with it) */
   if (name === "extend_call") {
     const reason = String(args.reason || "").trim().slice(0, 80) || "-";
     const offerHelp = `Kindly tell them the call will end in a minute, and offer a call back from the team (request_callback) or the 24×7 helpline${onPhone ? "" : "; they can also carry on by typing in the chat"}, so their need is still taken care of. Don't mention cost; asked about limits, the fair-use line.`;
     if (!(await extensionAllowedByBudget())) {
-      logger.info(`Swati: more call time asked (${reason}), not given: the month's budget is used up (${sessionId})`);
+      logger.info(`Shilpa Sharma: more call time asked (${reason}), not given: the month's budget is used up (${sessionId})`);
       return { output: { ok: false, next: `No more time can be given to this call. ${offerHelp}` } };
     }
     const done = extendCall(sessionId);
-    logger.info(`Swati: more call time asked (${reason}): ${done.ok ? `+${EXTEND_MINUTES} min (${done.extensions}×, ${Math.round(done.secondsLeft / 60)} min left)` : `not given (${done.why})`} (${sessionId})`);
+    logger.info(`Shilpa Sharma: more call time asked (${reason}): ${done.ok ? `+${EXTEND_MINUTES} min (${done.extensions}×, ${Math.round(done.secondsLeft / 60)} min left)` : `not given (${done.why})`} (${sessionId})`);
     if (done.ok) return { output: { ok: true, seconds_left: done.secondsLeft, next: "The call goes on. Carry on helping as before, and say nothing about time." } };
     if (done.why === "early") return { output: { ok: false, seconds_left: done.secondsLeft, next: "There is still time left: carry on helping, and say nothing about time." } };
     if (done.why === "unlimited") return { output: { ok: true, next: "This call has no time limit: carry on." } };
@@ -2488,7 +2488,7 @@ export const runCallTool = async (
   return { output: { ok: true } };
 };
 
-// POST /api/chat/call/tool { sessionId, name, args } — what Swati asked for in the call; the result goes back to her
+// POST /api/chat/call/tool { sessionId, name, args } — what Shilpa Sharma asked for in the call; the result goes back to her
 export const callTool = asyncHandler(async (req: Request, res: Response) => {
   const sessionId = String(req.body.sessionId || "").trim();
   const name = String(req.body.name || "");

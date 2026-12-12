@@ -645,7 +645,7 @@ const VISITOR_SIGNOFF = `*{{bot_name}}*
 /** The sign-off's words in the visitor's language (whatsappLayout.visitorText: role, callLabel, whatsappLabel) */
 const SIGNOFF_VARS = [
   v("signature_role", "Under the name (visitor's language)", "AI Assistant, Ensis"),
-  v("call_label", "Call link label (visitor's language)", "Call Swati"),
+  v("call_label", "Call link label (visitor's language)", "Call Shilpa Sharma"),
   v("whatsapp_label", "WhatsApp link label (visitor's language)", "Message us on WhatsApp"),
 ];
 
@@ -684,14 +684,14 @@ ${TEAM_FOOTER}`;
 const VISITOR_LANG_VARS = [
   v("first_name", "First name", "Vijay"),
   v("thanks_line", "Thank-you line (visitor's language)", "Ensis से जुड़ने के लिए धन्यवाद।"),
-  v("footer", "Automated-message note (visitor's language)", "यह Swati की ओर से भेजा गया एक स्वचालित संदेश है। *कृपया इस संदेश का सीधा जवाब न दें।*"),
+  v("footer", "Automated-message note (visitor's language)", "यह Shilpa Sharma की ओर से भेजा गया एक स्वचालित संदेश है। *कृपया इस संदेश का सीधा जवाब न दें।*"),
 ];
 
 const CHAT_OPUS_VARS = [
   ...VISITOR_LANG_VARS,
   ...SIGNOFF_VARS,
   v("enquiry_text", "What happens with the enquiry (visitor's language)", "आपकी पूछताछ हमें मिल गई है। हमारे मोक्ष साथी जल्द ही आपको +91 98765 43210 पर कॉल करेंगे।"),
-  v("bot_name", "The chatbot's name (Chatbot Settings)", "Swati"),
+  v("bot_name", "The chatbot's name (Chatbot Settings)", "Shilpa Sharma"),
   v("recipient", "The team member greeted (their name, else Team)", "Vijay Ji"),
   v("received_at", "When the enquiry came", "1 December 2026 at 10:21 AM IST"),
   v("crm_link", "Link to the chat in the admin", "https://admin.ensis.in/chatbot/conversations?id=6720f1c2a9b8"),
@@ -728,9 +728,9 @@ const chatAdmin: WhatsAppTemplateDef = {
   opusVariables: CHAT_OPUS_VARS,
 };
 
-// ─── WhatsApp: a callback arranged by Swati (chat.callback.ts) ───────────────
+// ─── WhatsApp: a callback arranged by Shilpa Sharma (chat.callback.ts) ───────────────
 //
-// Sent once Swati has the callback's details: the number (confirmed with the WhatsApp OTP, or not), when to call and in which
+// Sent once Shilpa Sharma has the callback's details: the number (confirmed with the WhatsApp OTP, or not), when to call and in which
 // language. No AiSensy campaign is set by default, so they go as text through Opus.
 
 const CALLBACK_VARS = [
@@ -744,7 +744,7 @@ const CALLBACK_VARS = [
   v("page_url", "Page they were on", "https://ensis.in/services"),
   v("requested_at", "When they asked for the call", "Sat, 14 Nov, 9:15 pm"),
   v("crm_link", "Link to the chat in the admin", "https://admin.ensis.in/chatbot/conversations?id=6720f1c2a9b8"),
-  v("bot_name", "The chatbot's name (Chatbot Settings)", "Swati"),
+  v("bot_name", "The chatbot's name (Chatbot Settings)", "Shilpa Sharma"),
 ];
 
 // *text* is bold on WhatsApp, _text_ italic
@@ -898,7 +898,7 @@ ${TEAM_FOOTER}`;
 const CALLBACK_OPUS_VARS = [
   ...VISITOR_LANG_VARS,
   ...SIGNOFF_VARS,
-  v("call_now_label", "Urgent: call link label (visitor's language)", "Call Swati Now"),
+  v("call_now_label", "Urgent: call link label (visitor's language)", "Call Shilpa Sharma Now"),
   v("greeting", "Greeting (with their first name when known)", "Namaste, Anil Ji"),
   v("recipient", "The team member greeted (their name, else Team)", "Vijay Ji"),
   v("urgent_banner", "Red label for an urgent callback (admin; empty otherwise)", "🚨 *URGENT CALLBACK REQUEST* — please call right away"),
@@ -910,8 +910,8 @@ const CALLBACK_OPUS_VARS = [
   v("visitor_whatsapp", "WhatsApp link to the visitor", "https://wa.me/919810247319"),
   v("received_line", "Request received (visitor's language)", "We have received your callback request. Here are the details you shared with us."),
   v("next_line", "What happens next (visitor's language)", "Our team will try to reach you at your preferred time on the number above. No service booking has been confirmed."),
-  v("change_line", "How to change details (visitor's language)", "Use “Message us on WhatsApp” to contact our team. If you need arrangements urgently, please call Swati."),
-  v("urgent_line", "Urgent: call now (visitor's language)", "*Need help now? Call Swati directly.* Please don’t wait for a callback or a WhatsApp reply."),
+  v("change_line", "How to change details (visitor's language)", "Use “Message us on WhatsApp” to contact our team. If you need arrangements urgently, please call Shilpa Sharma."),
+  v("urgent_line", "Urgent: call now (visitor's language)", "*Need help now? Call Shilpa Sharma directly.* Please don’t wait for a callback or a WhatsApp reply."),
   v("update_line", "Urgent: how to update details (visitor's language)", "To update your address or contact number, select “Message us on WhatsApp”."),
 ];
 
@@ -925,7 +925,7 @@ const chatCallbackVisitorUrgent: WhatsAppTemplateDef = {
   group: "Chatbot",
   channel: "whatsapp",
   trigger:
-    "Sent to the visitor instead of the usual callback message when the callback is urgent (an accident, an injury, a death just now, or a call wanted right now): with the number to call Swati at once",
+    "Sent to the visitor instead of the usual callback message when the callback is urgent (an accident, an injury, a death just now, or a call wanted right now): with the number to call Shilpa Sharma at once",
   live: true,
   variables: CALLBACK_VARS,
   campaignEnv: "AISENSY_CAMPAIGN_CALLBACK_USER_URGENT",
@@ -940,7 +940,7 @@ const chatCallbackVisitor: WhatsAppTemplateDef = {
   name: "Chatbot callback – to visitor",
   group: "Chatbot",
   channel: "whatsapp",
-  trigger: "Sent to the visitor once Swati has noted their callback (number, time and language); an urgent one gets the urgent callback message instead",
+  trigger: "Sent to the visitor once Shilpa Sharma has noted their callback (number, time and language); an urgent one gets the urgent callback message instead",
   live: true,
   variables: CALLBACK_VARS,
   campaignEnv: "AISENSY_CAMPAIGN_CALLBACK_USER",
@@ -955,7 +955,7 @@ const chatCallbackAdmin: WhatsAppTemplateDef = {
   name: "Chatbot callback – admin alert",
   group: "Chatbot",
   channel: "whatsapp",
-  trigger: "Sent to the admin's WhatsApp number once Swati has noted a callback, with what to call about and a summary of the chat",
+  trigger: "Sent to the admin's WhatsApp number once Shilpa Sharma has noted a callback, with what to call about and a summary of the chat",
   live: true,
   variables: CALLBACK_VARS,
   campaignEnv: "AISENSY_CAMPAIGN_CALLBACK_ADMIN",
@@ -968,7 +968,7 @@ const chatCallbackAdmin: WhatsAppTemplateDef = {
 
 // ─── WhatsApp: product details, to a visitor who asked for them on WhatsApp (chat.packages.ts) ──────────
 //
-// Sent when the visitor says yes to Swati's offer to send details on WhatsApp (typed chat, website call or phone call), to
+// Sent when the visitor says yes to Shilpa Sharma's offer to send details on WhatsApp (typed chat, website call or phone call), to
 // a number confirmed with the WhatsApp OTP (a phone call's own number needs none). Headings in English; the text in the
 // visitor's language (whatsappLayout.visitorText). No AiSensy campaign is set by default, so it goes as text through Opus.
 
@@ -976,13 +976,13 @@ const PACKAGE_VARS = [v("intro", "Opening line (where the talk was; visitor's la
 
 const PACKAGE_OPUS_VARS = [
   v("greeting", "Greeting (with their first name when known)", "Namaste, Vijay Ji"),
-  v("bot_name", "The chatbot's name (Chatbot Settings)", "Swati"),
+  v("bot_name", "The chatbot's name (Chatbot Settings)", "Shilpa Sharma"),
   v("samman_points", "Equipment points (visitor's language)", "• Panchkarma droni tables, steam chambers, Shirodhara stands and other equipment\n• Solid Burma teak wood, 5-year structural warranty"),
   v("shraddha_points", "Spa furniture points (visitor's language)", "• Spa massage tables, loungers and trolleys\n• Consultation and reception furniture\n• Custom designs as needed"),
   v("sankalp_points", "Clinic setup points (visitor's language)", "• Turnkey setup of Ayurvedic clinics, wellness centres and hospitals\n• Design, equipment, installation and training\n• Delivery across India, and export"),
   v("charges_line", "How prices work and how to get a written quotation (visitor's language)", "Prices depend on the product, quantity and delivery city. For a written quotation, tap “Message us on WhatsApp” below and tell us the product name and your city."),
-  v("urgent_line", "If it is needed right away (visitor's language)", "If you need information right away, *call Swati.*"),
-  v("footer", "Automated-message note (visitor's language)", "This is an automated update from Swati. *Please do not reply to this message directly.*"),
+  v("urgent_line", "If it is needed right away (visitor's language)", "If you need information right away, *call Shilpa Sharma.*"),
+  v("footer", "Automated-message note (visitor's language)", "This is an automated update from Shilpa Sharma. *Please do not reply to this message directly.*"),
   ...SIGNOFF_VARS,
 ];
 
@@ -1036,7 +1036,7 @@ const chatPackageDetails: WhatsAppTemplateDef = {
   group: "Chatbot",
   channel: "whatsapp",
   trigger:
-    "Sent to the visitor when they say yes to Swati's offer to send product details on WhatsApp (typed chat, website call or phone call), once their number is confirmed",
+    "Sent to the visitor when they say yes to Shilpa Sharma's offer to send product details on WhatsApp (typed chat, website call or phone call), once their number is confirmed",
   live: true,
   variables: PACKAGE_VARS,
   campaignEnv: "AISENSY_CAMPAIGN_PACKAGE_DETAILS",
@@ -1063,7 +1063,7 @@ const OFFTOPIC_VARS = [
   v("page_url", "Page they were on", "https://ensis.in/"),
   v("at", "When", "Wed, 26 Nov, 11:04 pm"),
   v("crm_link", "Link to the chat in the admin", "https://admin.ensis.in/chatbot/conversations?id=6720f1c2a9b8"),
-  v("bot_name", "The chatbot's name (Chatbot Settings)", "Swati"),
+  v("bot_name", "The chatbot's name (Chatbot Settings)", "Shilpa Sharma"),
 ];
 
 const OFFTOPIC_ALERT_BODY = `🚨 *Off-topic chat alert*
@@ -1112,7 +1112,7 @@ const CALL_CUSTOMER_VARS = [
   v("Duration", "How long they talked", "3 min 16 sec"),
   v("Customer_Note", "What was talked about and what happens next (in the caller's language)", "आपने अस्थि विसर्जन की व्यवस्था के बारे में पूछा। हमारी टीम आपको हरिद्वार पैकेज की पूरी जानकारी भेजेगी।"),
   v("Callback_Note", "Call back (in the caller's language)", "हमारी टीम आपको कल सुबह 10 बजे कॉल करेगी"),
-  v("Agent_Name", "The agent who took the call", "Swati"),
+  v("Agent_Name", "The agent who took the call", "Shilpa Sharma"),
 ];
 
 const CALL_TEAM_VARS = [
@@ -1121,7 +1121,7 @@ const CALL_TEAM_VARS = [
   v("Direction", "Incoming / outgoing", "Incoming"),
   v("Call_Date", "When the call was", "17 Nov 2026, 11:42 AM"),
   v("Duration", "Talk time", "3 min 16 sec"),
-  v("Handled_By", "Who talked (the agent, the team after a transfer)", "Swati (AI) → transferred to Rahul (+91 63964 97489), answered, 1 min 10 sec"),
+  v("Handled_By", "Who talked (the agent, the team after a transfer)", "Shilpa Sharma (AI) → transferred to Rahul (+91 63964 97489), answered, 1 min 10 sec"),
   v("Cost", "What the call cost (₹)", "₹1.46"),
   v("Need", "What they need", "Ambulance service, Ghaziabad"),
   v("Summary", "Summary of the call", "Caller asked about an ambulance for his father in Ghaziabad and wanted to speak to senior management."),
@@ -1230,12 +1230,12 @@ const CALL_CUSTOMER_OPUS_VARS = [
   v("Enquiry", "What they asked and what was said", "फ़ोन पर हुई बात के अनुसार, हम मॉर्चरी की व्यवस्था नहीं कर पा रहे हैं। अगर घर पर कुछ समय के लिए फ्रीज़र बॉक्स चाहिए, तो हम उसकी उपलब्धता देख सकते हैं।"),
   v("Booking_Status", "Whether anything is booked (and the call back)", "अभी कोई बुकिंग कन्फ़र्म नहीं हुई है।"),
   v("Next_Heading", "Heading: what they can do next (English)", "If You Need a Freezer Box"),
-  v("Next_Text", "What they can do next", "आप नीचे दिए गए नंबर पर Swati को कॉल कर सकते हैं या WhatsApp पर हमारी सहायता टीम को लिख सकते हैं। अपना इलाका या पिन कोड और फ्रीज़र बॉक्स कब चाहिए, बता दीजिए। बुकिंग कन्फ़र्म करने से पहले हम उपलब्धता, डिलीवरी का अनुमानित समय और कुल खर्च आपको बता देंगे।"),
-  v("Footer", "The automated-message note", "यह Swati की ओर से भेजा गया एक स्वचालित संदेश है। *कृपया इस संदेश का सीधा जवाब न दें।*"),
+  v("Next_Text", "What they can do next", "आप नीचे दिए गए नंबर पर Shilpa Sharma को कॉल कर सकते हैं या WhatsApp पर हमारी सहायता टीम को लिख सकते हैं। अपना इलाका या पिन कोड और फ्रीज़र बॉक्स कब चाहिए, बता दीजिए। बुकिंग कन्फ़र्म करने से पहले हम उपलब्धता, डिलीवरी का अनुमानित समय और कुल खर्च आपको बता देंगे।"),
+  v("Footer", "The automated-message note", "यह Shilpa Sharma की ओर से भेजा गया एक स्वचालित संदेश है। *कृपया इस संदेश का सीधा जवाब न दें।*"),
   v("Call_Number", "The number to call", "+91 9654900525"),
   v("WhatsApp_Link", "The WhatsApp link", "https://wa.me/919654900525"),
   v("Signature_Role", "Under the agent's name (caller's language)", "AI सहायक, Ensis"),
-  v("Call_Label", "Call link label (caller's language)", "Swati को कॉल करें"),
+  v("Call_Label", "Call link label (caller's language)", "Shilpa Sharma को कॉल करें"),
   v("WhatsApp_Label", "WhatsApp link label (caller's language)", "WhatsApp पर लिखें"),
 ];
 
@@ -1249,7 +1249,7 @@ const CALL_TEAM_OPUS_VARS = [
   v("Received", "When the call was", "1 December 2026 at 10:21 AM IST"),
   v("Current_Status", "Where things stand", "Ingta is considering the freezer box option and will contact the team if he wishes to proceed. No callback was requested."),
   v("Team_Action", "What the team should do (numbered)", "1. *For now* — Keep the enquiry open as \"Awaiting Caller Response\".\n2. *If the caller contacts us again* — Confirm the delivery address and the rental duration."),
-  v("Call_Details", "Who handled the call, talk time and cost", "Swati (AI) transferred the call to *Vijay (Admin)*, who answered on +91 98102 47319. Total call duration was *3 min 19 sec*, including *1 min 12 sec* with Vijay. Call cost was *₹1.54*."),
+  v("Call_Details", "Who handled the call, talk time and cost", "Shilpa Sharma (AI) transferred the call to *Vijay (Admin)*, who answered on +91 98102 47319. Total call duration was *3 min 19 sec*, including *1 min 12 sec* with Vijay. Call cost was *₹1.54*."),
 ];
 
 export const CALL_SUMMARY_CUSTOMER = "calling.whatsapp-after-call-customer";

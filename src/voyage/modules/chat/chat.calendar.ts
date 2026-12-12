@@ -1,5 +1,5 @@
 /*
- * Today's date, as Swati is told it with every reply, so she never guesses a date or a year, and dates the visitor names
+ * Today's date, as Shilpa Sharma is told it with every reply, so she never guesses a date or a year, and dates the visitor names
  * (dateFacts) worked out from it.
  *
  * Dates: New Delhi panchang (checked against Drik Panchang, HinduPad and Hindu Blog, November 2026). A tithi can fall a
@@ -26,7 +26,7 @@ const indiaDay = (at: Date) => at.toLocaleDateString("en-CA", { timeZone: TZ });
 const spell = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" });
 /**
- * What Swati is told about today and the festivals. For each festival its LAST date (passed) and its NEXT one are
+ * What Shilpa Sharma is told about today and the festivals. For each festival its LAST date (passed) and its NEXT one are
  * worked out here, so she never has to pick from a list (she used to give this year's passed date as "coming").
  */
 /* Each festival's own dates aren't listed here (that was ~2,000 tokens with every message): the ones the visitor names

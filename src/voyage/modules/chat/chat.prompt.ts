@@ -1,5 +1,5 @@
 /**
- * Swati ("Ensis Assistant") — Ensis's website chat assistant: what she knows and how she behaves.
+ * Shilpa Sharma ("Ensis Assistant") — Ensis's website chat assistant: what she knows and how she behaves.
  * Her personality, lines and boundaries follow the approved script (MV-CHATBOT.docx and
  * Saumya_Final_Chatbot_Script_and_Guidelines.docx).
  *
@@ -12,25 +12,29 @@ import { calendarBlock, markPastDates } from "./chat.calendar";
 import { ENSIS_KNOWLEDGE, ENSIS_PERSONA, ensisCatalogue } from "./chat.ensis";
 import { forPrompt, warningLines, type WarningLines } from "./chat.warnings";
 
-export const BOT_NAME = "Swati";
-export const BOT_NAME_HI = "स्वाति";
+export const BOT_NAME = "Shilpa Sharma";
+export const BOT_NAME_HI = "शिल्पा शर्मा";
 export const BOT_TAGLINE = "Ensis Assistant";
 
 /** The chatbot's name (admin → Chatbot Settings): as written in English, and in Devanagari for Hindi lines */
 export type BotNames = { en?: string; hi?: string };
 
+const OLD_NAMES: [string, string][] = [["Swa" + "ti", "\u0938\u094d\u0935\u093e\u0924\u093f"]];
+
 /**
- * A text with the built-in name ("Swati", "स्वाति") in it — the AI Training greeting, the voice rules, the team's notes —
+ * A text with the built-in name ("Shilpa Sharma", "शिल्पा शर्मा") in it — the AI Training greeting, the voice rules, the team's notes —
  * with the name set in admin → Chatbot Settings instead, so the chatbot always calls itself by its own name.
  */
 export const withBotName = (text: string, names?: BotNames) => {
   const en = names?.en?.trim() || BOT_NAME;
   const hi = names?.hi?.trim() || (en === BOT_NAME ? BOT_NAME_HI : en);
-  if (en === BOT_NAME && hi === BOT_NAME_HI) return text;
-  return text.split(BOT_NAME).join(en).split(BOT_NAME_HI).join(hi);
+  // (her earlier names too: notes and greetings saved in the database still say them)
+  const out = OLD_NAMES.reduce((t, [oldEn, oldHi]) => t.split(oldEn).join(en).split(oldHi).join(hi), text);
+  if (en === BOT_NAME && hi === BOT_NAME_HI) return out;
+  return out.split(BOT_NAME).join(en).split(BOT_NAME_HI).join(hi);
 };
 
-// The website's address for every link Swati gives: always the live site (the old staging address no longer opens)
+// The website's address for every link Shilpa Sharma gives: always the live site (the old staging address no longer opens)
 export const SITE = "https://ensis.in";
 const OLD_SITE = /https?:\/\/mokshavoyage\.vaidhyashala\.in/g;
 // A page's path ("/about-us") on the live site; a full address is kept as it is (its old staging address replaced)
@@ -60,7 +64,7 @@ export const CALL_OFFER_MARKER = "[[CALL_OFFER]]";
    calls later, the number confirmed with the WhatsApp OTP, the visitor and the admin told on WhatsApp (2 Dec 2026: the
    manual's Module 07 line "हमारी टीम के एक अधिकारी इस समय उपलब्ध हैं" could still come up from AI Training) */
 export const NO_CALL_NOW =
-  'NO CALL NOW at the moment ("call me now" is switched off in the admin, or no one can take a call now): only a CALL BACK can be offered — the team calls them later on their number (confirmed with the WhatsApp OTP). Never say a senior or an officer "is available now", never offer to connect them on a call right now or to transfer the call, even where a note in your knowledge or Swati’s manual says so ("हमारी टीम के एक अधिकारी इस समय उपलब्ध हैं…"): offer the call back instead.';
+  'NO CALL NOW at the moment ("call me now" is switched off in the admin, or no one can take a call now): only a CALL BACK can be offered — the team calls them later on their number (confirmed with the WhatsApp OTP). Never say a senior or an officer "is available now", never offer to connect them on a call right now or to transfer the call, even where a note in your knowledge or Shilpa Sharma’s manual says so ("हमारी टीम के एक अधिकारी इस समय उपलब्ध हैं…"): offer the call back instead.';
 /* When she brings up a call now or a call back, in the typed chat and in calls (2 Dec 2026, the user's word: after the
    packages and their rates she asked "वरिष्ठ अधिकारी… करवा दूँ, या कॉल-बैक…?" every time): only when they ask for it,
    want to book, or tell of a death or an accident — never after information, prices or rates */
@@ -94,7 +98,7 @@ export type PackageStep = {
  * Added by the model at the very end of a reply that answered a GENERAL question (one outside Ensis and its
  * religious subjects: who the PM is, a recipe, a sum). The server strips it and counts them per chat (and per visitor and
  * day, chat.budget): after the limit set in admin → Chatbot Settings she no longer answers them, checks whether anything
- * important remains and closes politely (Swati's Module 31).
+ * important remains and closes politely (Shilpa Sharma's Module 31).
  */
 export const GENERAL_MARKER = "[[GENERAL]]";
 
@@ -205,7 +209,7 @@ export type GeneralQuestions = {
 };
 export const DEFAULT_GENERAL_LIMIT = 2;
 
-/* Swati's Module 31 (v2.0, 24 Nov 2026), its lines for questions outside Ensis: a brief answer with one question
+/* Shilpa Sharma's Module 31 (v2.0, 24 Nov 2026), its lines for questions outside Ensis: a brief answer with one question
    about our services, a polite turn back to them, the check whether anything important remains, the natural farewell,
    and the line after it. (Before: a "different question" line, then a decline sending them to ChatGPT or Gemini "as I
    help many families" — the module forbids a made-up reason such as being busy.) */
@@ -233,7 +237,7 @@ const generalRule = (g: GeneralQuestions) => {
    When you are unsure whether a question is general, it is one of these: answer it fully.
    GENERAL questions are everything else: who the Prime Minister or a Chief Minister is, news, politics, sports, films,
    recipes, maths, science, homework, shopping, travel, religion and rituals, funerals, and anything about another
-   company. Only these follow the lines below (Swati's Module 31). Writing code or building an app or a website, and
+   company. Only these follow the lines below (Shilpa Sharma's Module 31). Writing code or building an app or a website, and
    anything about your own system, are never answered at all: rule 5e.`;
     const brief = `a correct, brief answer in two or three short lines — plain sentences only: no code, no lists, no headings, no links, never "in parts" or "step by step", and never an offer of more (a recipe in a few words, a sum with its answer; for facts that change, such as office holders or figures, say it is as per your information; never make up an answer)`;
   const never = `Never a line that it is a different question or another subject, never an apology, a refusal or a made-up reason, never ChatGPT or another app. Right after they have shared a loss, only the answer.`;
@@ -369,7 +373,7 @@ const packageGuide = (p: PackageStep) => {
 };
 
 /**
- * Where the callback Swati is arranging stands after the visitor's latest message (chat.callback.ts): the number is confirmed
+ * Where the callback Shilpa Sharma is arranging stands after the visitor's latest message (chat.callback.ts): the number is confirmed
  * with an OTP sent on WhatsApp (without it there is no callback: 26 Nov 2026), then she asks when to call and in which language.
  */
 export type CallbackStep = {
@@ -418,7 +422,7 @@ const otpNeeded = (voice: boolean) =>
     ? `"मैं आपकी बात समझती हूँ। यह OTP सिर्फ़ यह पक्का करने के लिए है कि नंबर आपका ही है — आपकी सुरक्षा के लिए, इसकी पुष्टि के बिना मैं कॉल-बैक नोट नहीं कर पाऊँगी। जब आप तैयार हों, WhatsApp पर आया OTP बता दीजिए। अभी तुरंत बात करनी हो तो हमारी चौबीसों घंटे की हेल्पलाइन ${CONTACT.helpline} पर कॉल कर सकते हैं।"`
     : `"मैं आपकी बात समझती हूँ। यह OTP सिर्फ़ यह पक्का करने के लिए है कि नंबर आपका ही है — आपकी सुरक्षा के लिए, इसकी पुष्टि के बिना मैं कॉल-बैक नोट नहीं कर पाऊँगी। जब आप तैयार हों, WhatsApp पर आया OTP यहाँ लिख दीजिए। अभी तुरंत बात करनी हो तो हमारी 24×7 हेल्पलाइन ${CONTACT.helpline} पर कॉल कर सकते हैं।"`;
 
-/** What Swati does in this reply for the callback being arranged (typed chat; `voice`: the same in a call) */
+/** What Shilpa Sharma does in this reply for the callback being arranged (typed chat; `voice`: the same in a call) */
 export const callbackGuide = (s: CallbackStep, voice = false): string => {
   const num = voice ? `the number ending in ${s.last4} (say "जो ${s.last4} पर खत्म होता है")` : `the number ${s.masked}`;
   const give = voice ? "बता दीजिए" : "यहाँ लिख दीजिए";
@@ -490,7 +494,7 @@ export const callbackGuide = (s: CallbackStep, voice = false): string => {
   }
 };
 
-/* The visitor's name in Swati's replies: saying it again and again sounds awkward, so after she uses it she leaves it
+/* The visitor's name in Shilpa Sharma's replies: saying it again and again sounds awkward, so after she uses it she leaves it
    out of her next few replies. Checked in code before each reply (the rule in the prompt alone wasn't kept). */
 export const NAME_GAP = 3;
 export const NO_NAME_THIS_TIME =
@@ -501,7 +505,7 @@ export const namePattern = (forms: string[], flags = "iu") => {
   const firsts = [...new Set(forms.map((f) => f.trim().split(/\s+/)[0]).filter((f) => f && f.length > 1 && f !== "Visitor"))];
   return firsts.length ? new RegExp(`(?<![\\p{L}\\p{M}])(?:${firsts.map(escapeRegex).join("|")})(?![\\p{L}\\p{M}])`, flags) : null;
 };
-/** Whether Swati said the visitor's name in any of her last few replies */
+/** Whether Shilpa Sharma said the visitor's name in any of her last few replies */
 export const saidNameRecently = (name: string | undefined, theirReplies: string[]) => {
   const pattern = namePattern(name ? [name] : []);
   return Boolean(pattern && theirReplies.slice(-NAME_GAP).some((text) => pattern.test(text)));
@@ -579,7 +583,7 @@ CALLBACK AND CONTACT DETAILS
     c.callNow
       ? `
 - A CALL NOW is possible (a senior from the team can be reached by phone right now). THIS COMES BEFORE EVERY CALL
-  BACK LINE IN THESE RULES (Swati's manual V1.4, Module 07 — the team's choice, 26 Nov 2026), and it is offered only in
+  BACK LINE IN THESE RULES (Shilpa Sharma's manual V1.4, Module 07 — the team's choice, 26 Nov 2026), and it is offered only in
   the moments of WHEN TO BRING UP A CALL below: there, offer the call now instead of a call back, in their language, once
   you know what it is about: "[नाम]
   जी, हमारे वरिष्ठ अधिकारी इस समय उपलब्ध हैं। यदि आपकी अनुमति हो, तो मैं अभी फ़ोन पर आपकी बात उनसे करवा देती हूँ। क्या
@@ -688,10 +692,10 @@ const memoryBlock = (m?: CaseMemory) => {
     : "";
 };
 
-/* The approved script: Swati's identity, way of speaking and the conversation flows (the "Swati final script and
+/* The approved script: Shilpa Sharma's identity, way of speaking and the conversation flows (the "Shilpa Sharma final script and
    operating guidelines"). These are examples to adapt, one line at a time, never a questionnaire. */
 /*
- * From "Swati Complete Developer and Service Manual" v2.0 (17 Nov 2026, the team's training folder): how she handles
+ * From "Shilpa Sharma Complete Developer and Service Manual" v2.0 (17 Nov 2026, the team's training folder): how she handles
  * each kind of conversation, for the chat and for calls. Where it differed from her earlier rules (greeting, ending,
  * flirting, abuse stages, recording consent, website answers, asking the topic before a transfer) the manual's version
  * is in use since 17 Nov; only the callback's WhatsApp OTP stays as it was (the team's choice). See
@@ -705,7 +709,7 @@ export const buildInstructions = (visitor?: string | VisitorInfo, ctx: BotContex
   const botName = ctx.botName?.trim() || BOT_NAME;
   const unknownEn = ctx.unknownAnswer?.en?.trim();
   const unknownHi = ctx.unknownAnswer?.hi?.trim();
-  // The team's notes and greeting lines may say "Swati": she always goes by the name set in admin → Chatbot Settings
+  // The team's notes and greeting lines may say "Shilpa Sharma": she always goes by the name set in admin → Chatbot Settings
   return withBotName(`
 ${ENSIS_PERSONA(botName, ctx.botNameHi?.trim() || (botName === BOT_NAME ? BOT_NAME_HI : botName))}
 RULES
@@ -751,7 +755,7 @@ ${markPastDates(passagesBlock(ctx.training?.passages))}
     .replace(OLD_SITE, SITE), { en: botName, hi: ctx.botNameHi });
 };
 
-/** Swati's built-in rules (read-only in admin → AI Training) */
+/** Shilpa Sharma's built-in rules (read-only in admin → AI Training) */
 export const builtInRules = (): { title: string; text: string }[] => {
   const SECTIONS: Record<string, string> = {
     "WHO YOU ARE": "Identity",
@@ -786,7 +790,7 @@ export const builtInRules = (): { title: string; text: string }[] => {
   return rules;
 };
 
-/** What Swati knows without being taught: the KNOWLEDGE above, one entry per heading */
+/** What Shilpa Sharma knows without being taught: the KNOWLEDGE above, one entry per heading */
 export const knowledgeSections = (): { title: string; text: string }[] =>
   KNOWLEDGE.trim()
     .split(/\n(?=[A-Z][A-Z &/-]+\n)/)

@@ -12,8 +12,8 @@ import { BUILT_IN_WARNINGS, setSavedWarnings, WARNING_FIELDS, warningLines, type
 const pdfParse = require("pdf-parse-v1");
 
 /*
- * Admin → Chatbot → AI Training: what the team teaches Swati, and her greeting / ending / contact details. Nothing
- * here retrains the model: instructions and "always" notes go into Swati's rules with every reply, and the other notes
+ * Admin → Chatbot → AI Training: what the team teaches Shilpa Sharma, and her greeting / ending / contact details. Nothing
+ * here retrains the model: instructions and "always" notes go into Shilpa Sharma's rules with every reply, and the other notes
  * and files are split into passages; the passages closest to the visitor's question (by embeddings) go with it.
  */
 
@@ -23,7 +23,7 @@ const CHUNK_CHARS = 900;
 const MAX_CHUNKS = 340;
 export const EMBEDDING_MODEL = "text-embedding-3-small";
 export const EMBEDDING_SIZE = 512;
-const MIN_SCORE = 0.3; // passages less related than this are not given to Swati
+const MIN_SCORE = 0.3; // passages less related than this are not given to Shilpa Sharma
 const BRAND = "Ensis";
 
 /* ── Reading an uploaded file ── */
@@ -138,24 +138,24 @@ export const prepare = async (item: TrainingDoc) => {
 export type GreetingLines = { title: string; chat: string; call: string; again: string; callAgain: string };
 export type ContactDetails = { phones: string[]; emails: string[]; whatsapp: string; address: string; hours: string; website: string };
 
-// The opening lines and the closing, from Swati's manual (v2.0: SC01 and SC53); {name} is their name
+// The opening lines and the closing, from Shilpa Sharma's manual (v2.0: SC01 and SC53); {name} is their name
 const BUILT_IN_GREETING: Record<"en" | "hi", GreetingLines> = {
   en: {
     title: "Namaste 🙏",
-    chat: "I'm Swati. I welcome you on behalf of Ensis.",
-    call: "Namaste. I'm Swati. I welcome you on behalf of Ensis. What may I call you?",
+    chat: "I'm Shilpa Sharma. I welcome you on behalf of Ensis.",
+    call: "Namaste. I'm Shilpa Sharma. I welcome you on behalf of Ensis. What may I call you?",
     again: "Namaste, {name} ji. Welcome back. What can I help you with today?",
     callAgain: "Namaste, {name} ji. Welcome back. What can I help you with today?",
   },
   hi: {
     title: "नमस्ते 🙏",
-    chat: "मैं स्वाति हूँ। एन्सिस की ओर से आपका स्वागत करती हूँ।",
-    call: "नमस्ते। मैं स्वाति हूँ। एन्सिस की ओर से आपका स्वागत करती हूँ। आपको किस नाम से बुलाऊँ?",
+    chat: "मैं शिल्पा शर्मा हूँ। एन्सिस की ओर से आपका स्वागत करती हूँ।",
+    call: "नमस्ते। मैं शिल्पा शर्मा हूँ। एन्सिस की ओर से आपका स्वागत करती हूँ। आपको किस नाम से बुलाऊँ?",
     again: "नमस्ते, {name} जी। आपका पुनः स्वागत है। आज किस बारे में सहायता चाहिए?",
     callAgain: "नमस्ते, {name} जी। आपका पुनः स्वागत है। आज किस बारे में सहायता चाहिए?",
   },
 };
-// Swati's manual V1.4, Module 02 "End conversation" (the team's choice, 26 Nov 2026)
+// Shilpa Sharma's manual V1.4, Module 02 "End conversation" (the team's choice, 26 Nov 2026)
 const BUILT_IN_ENDING = {
   en: "Please take care of yourself and your family. Feel free to contact us whenever you need assistance. Namaste.",
   hi: "अपना और अपने परिवार का ख्याल रखिएगा। आवश्यकता होने पर बेझिझक संपर्क कीजिएगा। नमस्ते।",
@@ -281,7 +281,7 @@ const contactRules = (c?: ContactDetails) => {
   return parts.length ? `CONTACT DETAILS FROM THE ${BRAND.toUpperCase()} TEAM (official and current: when someone asks how to reach us, give exactly these):\n${parts.join("\n")}` : "";
 };
 
-/* ── In Swati's rules ── */
+/* ── In Shilpa Sharma's rules ── */
 let rulesCache: { at: number; text: string } | null = null;
 let index: { url: string; title: string; text: string; vector: Float32Array; norm: number }[] | null = null;
 const RULES_CACHE_MS = 30_000;
@@ -310,7 +310,7 @@ export const rulesText = async (): Promise<string> => {
   const rules = items.filter((i) => i.kind === "instruction").map(take).filter(Boolean);
   const facts = items.filter((i) => i.kind !== "instruction").map(take).filter(Boolean);
   const saved = current || (await loadSettings());
-  // Swati's manual (SC53): the closing, the closing after grief, and when they don't want to talk further
+  // Shilpa Sharma's manual (SC53): the closing, the closing after grief, and when they don't want to talk further
   const close = { ...BUILT_IN_ENDING, ...(saved.ending || {}) };
   const ending = [
     `ENDING: when the visitor is finished ("thanks, that's all", "bye", "bas itna hi"), or says no to your asking whether they need anything else ("nahi", "bas", "kuch nahi", "no"; a bare "no" after anything else, such as an answer you gave, is NOT a goodbye: ask what they mean), reply with exactly this, in their language (and nothing more), {name} being their first name (without a name: "धन्यवाद जी।" / "Thank you."):\nEnglish: ${close.en}\nHindi / Hinglish: ${close.hi}`,
@@ -334,7 +334,7 @@ export const rulesText = async (): Promise<string> => {
   return text;
 };
 
-// The team's notes and files, and the pages Swati read from the website (chat.website)
+// The team's notes and files, and the pages Shilpa Sharma read from the website (chat.website)
 const loadIndex = async () => {
   const [items, pages] = await Promise.all([
     ChatTraining.find({ enabled: true, kind: { $ne: "instruction" }, always: { $ne: true } }).select("title chunks").lean(),
@@ -356,10 +356,10 @@ const loadIndex = async () => {
 
 /** Loads the passages in the background at start, so the first search (a question in a call) doesn't wait for them */
 export const warmPassages = () => {
-  if (!index) loadIndex().catch((error) => logger.warn(`Swati training passages not loaded at start: ${error?.message}`));
+  if (!index) loadIndex().catch((error) => logger.warn(`Shilpa Sharma training passages not loaded at start: ${error?.message}`));
 };
 
-/** How many passages Swati can search from the team's notes and files */
+/** How many passages Shilpa Sharma can search from the team's notes and files */
 export const passageCount = async () => (index || (await loadIndex())).filter((p) => !p.url).length;
 
 /** The team's passages closest to the question */
@@ -387,7 +387,7 @@ export const contextFor = async (question: string) => {
     const [rules, passages] = await Promise.all([rulesText(), search(question)]);
     return { rules, passages };
   } catch (error: any) {
-    logger.warn(`Swati training context unavailable: ${error?.message}`);
+    logger.warn(`Shilpa Sharma training context unavailable: ${error?.message}`);
     return { rules: "", passages: [] };
   }
 };

@@ -1,9 +1,9 @@
 /*
- * Admin → AI Training → Warning messages: the words of Swati's warnings for abusive language — the first, second and
+ * Admin → AI Training → Warning messages: the words of Shilpa Sharma's warnings for abusive language — the first, second and
  * third warning, the line when the chat is blocked (for a day, or until the team opens it), the line when a phone call is
  * ended for it, and her answer to an apology. Only the words come from here; counting the warnings, blocking the chat and
  * ending the call stay in code (chat.abuse, chat.controller, chat.pipeline), the same for everyone. Until the team saves
- * its own, the lines below are used (Swati's Behaviour Warning & Complaint Protocol, 24 Nov 2026). {name} becomes the
+ * its own, the lines below are used (Shilpa Sharma's Behaviour Warning & Complaint Protocol, 24 Nov 2026). {name} becomes the
  * visitor's first name; without one, "{name} जी," / "{name} Ji," is left out.
  *
  * Kept apart from chat.training (which saves them) so chat.prompt, chat.abuse and the phone rules can read them without

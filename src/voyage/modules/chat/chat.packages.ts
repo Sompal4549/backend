@@ -17,7 +17,7 @@ import { PACKAGE_OFFER_MARKER, type PackageStep } from "./chat.prompt";
 export { PACKAGE_OFFER_MARKER };
 
 /*
- * The Sewa packages' details on WhatsApp (2 Dec 2026, the team's design): when a visitor asks about the packages, Swati
+ * The Sewa packages' details on WhatsApp (2 Dec 2026, the team's design): when a visitor asks about the packages, Shilpa Sharma
  * offers to send them on WhatsApp, and sends them on their yes — in the typed chat, the website's voice call and phone
  * calls alike. Only to a number confirmed as theirs: a phone call's own number, a number already verified with the
  * WhatsApp OTP in this chat, or else after a new OTP (so the details never go to someone else's WhatsApp).
@@ -53,7 +53,7 @@ const isMobile = (phone: string) => /^[6-9]\d{9}$/.test(phone);
 const masked = (phone: string) => `XXXXXX${phone.slice(-4)}`;
 const save = (sessionId: string, $set: Record<string, unknown>) => Chat.updateOne({ sessionId }, { $set }, { timestamps: false });
 const activity = (sessionId: string, text: string) =>
-  Chat.updateOne({ sessionId }, { $push: { "workflow.activity": { $each: [{ kind: "event", text, by: "Swati", at: new Date() }], $slice: -200 } } }, { timestamps: false });
+  Chat.updateOne({ sessionId }, { $push: { "workflow.activity": { $each: [{ kind: "event", text, by: "Shilpa Sharma", at: new Date() }], $slice: -200 } } }, { timestamps: false });
 
 /** "haan", "ji bhej do", "yes please", "भेज दीजिए": a yes to her offer (not "nahi", "baad mein") */
 const SAYS_YES = (message: string) => {
@@ -99,10 +99,10 @@ const sendOtp = async (sessionId: string, phone: string, name: string) => {
   const sent = await sendWithinLimits(sessionId, phone, "packages", async () => {
     try {
       const result = await sendPhoneOtpService(phone, PACKAGES_OTP_PROFILE, name, "Ensis", { keepEarlier: true });
-      if (!result.success) logger.warn(`Swati: package OTP not sent to ${masked(phone)}: ${result.message}`);
+      if (!result.success) logger.warn(`Shilpa Sharma: package OTP not sent to ${masked(phone)}: ${result.message}`);
       return result.success;
     } catch (error: any) {
-      logger.warn(`Swati: package OTP not sent to ${masked(phone)}: ${error?.message}`);
+      logger.warn(`Shilpa Sharma: package OTP not sent to ${masked(phone)}: ${error?.message}`);
       return false;
     }
   }).catch(() => false);
@@ -117,11 +117,11 @@ const deliver = async (sessionId: string, phone: string, channel: PackageChannel
   const last4 = phone.slice(-4);
   const template = await getWhatsAppTemplate(CHAT_PACKAGE_DETAILS);
   if (!template.enabled) {
-    logger.info(`Swati: package details not sent (${masked(phone)}): the template is switched off in Message Templates (${sessionId})`);
+    logger.info(`Shilpa Sharma: package details not sent (${masked(phone)}): the template is switched off in Message Templates (${sessionId})`);
     return { event: "send_failed", last4 };
   }
   const first = firstName(name && name !== "Visitor" ? name : "");
-  const bot = (await getBotNames()).en || "Swati";
+  const bot = (await getBotNames()).en || "Shilpa Sharma";
   const words = visitorText(lang, bot);
   const values: Record<string, string> = {
     intro: words.packageIntro(channel),
@@ -157,7 +157,7 @@ const deliver = async (sessionId: string, phone: string, channel: PackageChannel
 
 const deliverCustomDetail = async (sessionId: string, phone: string, name: string, detailText: string): Promise<PackageStep> => {
   const last4 = phone.slice(-4);
-  const bot = (await getBotNames()).en || "Swati";
+  const bot = (await getBotNames()).en || "Shilpa Sharma";
   const opusText = cleanDetailForWhatsApp(detailText, name, bot);
   const ok = await sendWhatsAppTemplate({
     campaignName: "",
@@ -267,7 +267,7 @@ export const packageStep = async (o: {
 /** Her offer in the typed chat ([[PACKAGE_OFFER]] in her reply): their next message can answer it */
 export const notePackageOffer = (sessionId: string) =>
   save(sessionId, { "packageDetails.status": "offered", "packageDetails.channel": "chat", "packageDetails.offeredAt": new Date() }).catch((error: any) =>
-    logger.warn(`Swati: could not note the package offer (${sessionId}): ${error?.message}`)
+    logger.warn(`Shilpa Sharma: could not note the package offer (${sessionId}): ${error?.message}`)
   );
 
 /**

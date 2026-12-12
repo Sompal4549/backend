@@ -1,9 +1,9 @@
 import mongoose, { Schema } from "mongoose";
 
 /**
- * Admin → Chatbot → AI Training: what the team teaches Swati. Instructions and "always" notes go into Swati's rules
+ * Admin → Chatbot → AI Training: what the team teaches Shilpa Sharma. Instructions and "always" notes go into Shilpa Sharma's rules
  * with every reply; other notes and files are split into passages with embeddings, and the ones closest to the
- * visitor's question are given to Swati with it. Nothing here retrains the model.
+ * visitor's question are given to Shilpa Sharma with it. Nothing here retrains the model.
  */
 const chunkSchema = new Schema({ text: { type: String, required: true }, embedding: { type: [Number], default: [] } }, { _id: false });
 
@@ -12,7 +12,7 @@ const chatTrainingSchema = new Schema(
     kind: { type: String, enum: ["instruction", "note", "file"], required: true },
     title: { type: String, default: "", trim: true },
     content: { type: String, default: "" },
-    // Notes and files: always in Swati's mind, instead of found by search
+    // Notes and files: always in Shilpa Sharma's mind, instead of found by search
     always: { type: Boolean, default: false },
     enabled: { type: Boolean, default: true },
     file: {

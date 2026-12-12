@@ -99,7 +99,7 @@ export const handledBy = (call: any, agentName: string, member: string | null) =
 
 // What the call came to (Bulk Calling's outcomes, calling.bulk)
 const DISPOSITION_KEYS = ["booked", "interested", "callback", "follow-up", "not-interested", "wrong-number", "informed"];
-const REPORT_SYSTEM = `You write the report of one phone call between Swati (Ensis's AI phone agent: Ayurvedic and Panchkarma equipment,
+const REPORT_SYSTEM = `You write the report of one phone call between Shilpa Sharma (Ensis's AI phone agent: Ayurvedic and Panchkarma equipment,
 spa furniture and turnkey clinic setup) and a caller. Read the call and the facts, and return JSON with
 exactly these keys (strings, except team_actions):
 - summary: 2–3 short factual sentences in English, for the team: what the caller wanted and what was said
@@ -129,7 +129,7 @@ exactly these keys (strings, except team_actions):
   mention a call back here
 - customer_next_heading: a short heading in ENGLISH, Title Case, for what they can do next ("If You Need a Quotation";
   "Need Anything Else?" when nothing is pending)
-- customer_next: 2–3 sentences: how to go ahead (call Swati or write to our team on WhatsApp, which details to share) and
+- customer_next: 2–3 sentences: how to go ahead (call Shilpa Sharma or write to our team on WhatsApp, which details to share) and
   what we will tell them before anything is booked
 The customer_* keys except customer_next_heading are written to the caller in proper Hindi in Devanagari when they spoke
 Hindi or Hinglish (simple everyday Hindi; words people use in English such as booking, quotation, product, WhatsApp may
@@ -248,7 +248,7 @@ const writeReport = async (lines: CallLine[], facts: string[], memory: any, sess
           },
           {
             role: "user",
-            content: `FACTS:\n${facts.join("\n")}\n\nTHE CALL:\n${lines.map((l) => `${l.role === "user" ? "Caller" : "Swati"}: ${l.text.slice(0, 700)}`).join("\n")}`,
+            content: `FACTS:\n${facts.join("\n")}\n\nTHE CALL:\n${lines.map((l) => `${l.role === "user" ? "Caller" : "Shilpa Sharma"}: ${l.text.slice(0, 700)}`).join("\n")}`,
           },
         ],
       },
@@ -304,7 +304,7 @@ const runAfterCall = async (callId: string, force = false, dry = false, lang?: M
   const lines = callTranscript(call, chat?.messages);
   /* They talked: words of theirs in the call, or a senior who picked up, or a call that lasted. A plain transfer isn't
      written down after the handover (the senior and the caller talk on Plivo's line): a caller who said nothing to
-     Swati first ("call me now": she greets and connects) still talked with the senior — and got no WhatsApp (24 Nov 2026) */
+     Shilpa Sharma first ("call me now": she greets and connects) still talked with the senior — and got no WhatsApp (24 Nov 2026) */
   const answered = call.transfer?.status === "answered";
   const heard = lines.some((l) => l.role === "user") || answered || Number(call.durationSec || 0) >= 20;
   // Who of the team they talked with (the Transfer Team's list, the ring it was)
@@ -320,7 +320,7 @@ const runAfterCall = async (callId: string, force = false, dry = false, lang?: M
     teamMemberOf(call.transfer?.to),
     usdToInr(),
   ]);
-  const agentName = (agent?.name || "Swati").replace(/\s+—.*$/, "");
+  const agentName = (agent?.name || "Shilpa Sharma").replace(/\s+—.*$/, "");
   const name = chat?.lead?.name && chat.lead.name !== "Visitor" ? String(chat.lead.name) : call.contactName || "";
   // A call back asked for in this call (its request is after the call began)
   const cb = chat?.callback;
@@ -328,7 +328,7 @@ const runAfterCall = async (callId: string, force = false, dry = false, lang?: M
   const callbackWhen = callbackAsked ? one(cb.preferredTime, 80) : "";
   const handled = handledBy(call, agentName, member);
   const facts = [
-    `Direction: ${call.direction === "inbound" ? "the caller called Ensis" : `Swati called them${call.purpose ? ` (reason: ${call.purpose})` : ""}`}`,
+    `Direction: ${call.direction === "inbound" ? "the caller called Ensis" : `Shilpa Sharma called them${call.purpose ? ` (reason: ${call.purpose})` : ""}`}`,
     `Talk time: ${talkTime(call.durationSec)}`,
     call.transfer?.to ? `Handed to a person in the team: ${transferState(call)}` : "",
     callbackAsked ? `A call back was requested${callbackWhen ? ` for ${callbackWhen}` : ""} (a request, not an appointment)` : "",

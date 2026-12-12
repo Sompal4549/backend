@@ -1,6 +1,6 @@
 import mongoose, { Schema } from "mongoose";
 
-/** Swati's knowledge read from the Moksha Voyage website (modules/chat/chat.website.ts): one passage of a page */
+/** Shilpa Sharma's knowledge read from the Moksha Voyage website (modules/chat/chat.website.ts): one passage of a page */
 const chatWebPassageSchema = new Schema(
   {
     url: { type: String, default: "" },
