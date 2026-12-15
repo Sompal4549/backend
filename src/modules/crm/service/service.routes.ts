@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { successResponse } from '../../../utils/api-response';
+import { successResponse, errorResponse } from '../../../utils/api-response';
 import { CrmServiceTicketModel } from '../../../models/crm/crm-service-ticket.model';
 import { CrmSiteVisitModel } from '../../../models/crm/crm-project.model';
 import { ensureServiceSeeded } from '../crm-operations.service';
@@ -121,8 +121,12 @@ crmServiceRouter.get('/tickets/new', (_req, res) => {
   successResponse(res, draft, 'Ticket draft retrieved');
 });
 
-crmServiceRouter.get('/tickets/:id', (req, res) => {
-  successResponse(res, { ...mockServiceTicket, id: req.params.id }, 'Ticket retrieved');
+crmServiceRouter.get('/tickets/:id', async (req, res) => {
+  const ticket = await CrmServiceTicketModel.findOne({ id: req.params.id, isDeleted: { $ne: true } }).lean();
+  if (!ticket) {
+    return errorResponse(res, 'Ticket not found', 404);
+  }
+  successResponse(res, ticket, 'Ticket retrieved');
 });
 
 crmServiceRouter.get('/tickets/:id/closure', (req, res) => {
@@ -154,42 +158,5 @@ crmServiceRouter.get('/tickets/:id/closure', (req, res) => {
   };
   successResponse(res, closure, 'Closure details retrieved');
 });
-
-const mockServiceTicket = {
-  id: 'SR-0046',
-  status: 'In Progress',
-  client: 'Aarogya Ayurveda',
-  equipmentId: 'EQ-0086',
-  equipment: 'Steam Chamber',
-  salesOrder: 'SO-0086',
-  issue: 'Temperature fluctuation',
-  priority: 'High',
-  resolution: 'Not resolved',
-  warranty: { status: 'Under Warranty', until: 'Oct 2027' },
-  raisedOn: '17 Nov 2026',
-  raisedBy: 'Aarogya Ayurveda',
-  owner: 'Udit Sharma',
-  contact: 'Dr. Neha Verma',
-  address: 'Jaipur, Rajasthan',
-  opportunity: '–',
-  description: 'Client reported that the Steam Chamber (EQ-0086) is showing temperature fluctuation during operation.',
-  timeline: [
-    { title: 'Ticket created', text: 'Service ticket SR-0046 raised.', at: '17 Nov 2026, 10:05 AM', done: true },
-    { title: 'Assigned to engineer', text: 'Ticket assigned to Udit Sharma.', at: '17 Nov 2026, 10:12 AM', done: true },
-    { title: 'Status updated', text: 'Status changed to In Progress.', at: '17 Nov 2026, 10:15 AM', done: true },
-  ],
-  schedule: {
-    engineer: 'Udit Sharma',
-    mode: 'Remote',
-    date: '2026-11-17',
-    slot: '15:00 – 16:00',
-    contact: 'Dr. Neha Verma',
-    address: 'Jaipur, Rajasthan',
-    reason: 'Diagnosis',
-    remind: true,
-    remindBefore: '30 min',
-  },
-  parts: [],
-};
 
 export default crmServiceRouter;

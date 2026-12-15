@@ -100,10 +100,6 @@ const workCalendar = [
   { id: 'ev5', title: 'Team review', date: new Date().toISOString().slice(0, 10), start: '18:00', end: '18:30', kind: 'meeting', owner: 'Vijay Sharma', department: 'Management' },
 ];
 
-const serviceCalendar = [
-  { id: 'srv-1', title: 'Aarogya Steam Chamber Check', date: new Date().toISOString().slice(0, 10), start: '10:00', end: '11:30', kind: 'service', owner: 'Udit Sharma', department: 'Service', reference: 'SR-0046' },
-];
-
 const projectsTimeline = {
   from: '2026-09-21',
   to: '2026-12-20',
@@ -164,8 +160,15 @@ crmRecordsRouter.get('/calendar/work', async (_req, res) => {
   }
 });
 
-crmRecordsRouter.get('/calendar/service', (_req, res) => {
-  successResponse(res, serviceCalendar, 'Service calendar retrieved');
+crmRecordsRouter.get('/calendar/service', async (_req, res) => {
+  try {
+    const { CrmRecord } = await import('../../../models/crm-record.model');
+    const calDoc = await CrmRecord.findOne({ key: 'calendar.service' });
+    const stored = calDoc?.data && Array.isArray(calDoc.data) ? calDoc.data : [];
+    return successResponse(res, stored, 'Service calendar retrieved from database');
+  } catch {
+    return successResponse(res, [], 'Service calendar retrieved');
+  }
 });
 
 crmRecordsRouter.get('/projects/timeline', (_req, res) => {

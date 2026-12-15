@@ -6,6 +6,7 @@ import { crmAccessMiddleware } from '../../middlewares/crm-access.middleware';
 import { validateFormData } from './forms/form-validation';
 import { CrmRecord } from '../../models/crm-record.model';
 import { CampaignModel } from '../../models/campaign.model';
+import { CrmServiceTicketModel } from '../../models/crm/crm-service-ticket.model';
 
 import { crmAuthRouter } from './auth/auth.routes';
 import { crmMeRouter } from './auth/me.routes';
@@ -411,7 +412,59 @@ crmRouter.post('/forms/:formId', async (req, res) => {
           { key: 'service.overview' },
           { data: overview }
         );
+      } else {
+        await CrmRecord.findOneAndUpdate(
+          { key: 'service.overview' },
+          { key: 'service.overview', data: { tickets: [newTicket], kpis: { open: 1 } } },
+          { upsert: true, new: true }
+        );
       }
+      // Create real ticket document so GET /service/tickets/:id and /service/overview see it
+      try {
+        await CrmServiceTicketModel.create({
+          id: ticketId,
+          status: 'Open',
+          client: String(body.client || 'Client'),
+          equipment: String(body.equipment || 'Equipment'),
+          issue: String(body.issue || 'Issue reported'),
+          owner: String(body.engineer || 'Udit Sharma'),
+          priority: String(body.priority || 'Normal'),
+          raisedOn: new Date().toISOString().slice(0, 10),
+          dueLabel: body.responseDue || 'Today 5:00 PM',
+          contact: String(body.client || ''),
+          phone: '',
+          email: '',
+          description: body.details || '',
+          serviceType: '',
+          timeline: [],
+          parts: [],
+          isDeleted: false,
+        });
+      } catch (err: any) {
+        console.warn('[CRM Forms] createTicket: failed to save service ticket model:', err?.message);
+      }
+      // Sync to service calendar
+      const scheduledDate = body.scheduledDate || new Date().toISOString().slice(0, 10);
+      const calendarEvent = {
+        id: `srv-${ticketId}`,
+        title: `Service: ${newTicket.client}`,
+        date: scheduledDate,
+        start: body.scheduledStart || '09:00',
+        end: body.scheduledEnd || '10:00',
+        kind: 'service',
+        owner: newTicket.assignedTo,
+        department: 'Service & Support',
+        reference: ticketId,
+      };
+      const existingCalDoc = await CrmRecord.findOne({ key: 'calendar.service' });
+      const currentEvents = existingCalDoc?.data && Array.isArray(existingCalDoc.data)
+        ? existingCalDoc.data
+        : [];
+      await CrmRecord.findOneAndUpdate(
+        { key: 'calendar.service' },
+        { key: 'calendar.service', data: [calendarEvent, ...currentEvents] },
+        { upsert: true, new: true }
+      );
     } else if (formId === 'logCommunication') {
       const existingActivitiesDoc = await CrmRecord.findOne({ key: 'dashboard.activities' });
       const currentActivities = existingActivitiesDoc?.data || [];
@@ -590,10 +643,6 @@ const workCalendarData = [
   { id: 'ev3', title: 'Installation planning', date: new Date().toISOString().slice(0, 10), start: '15:00', end: '16:00', kind: 'meeting', owner: 'Sandeep Kumar', department: 'Projects', reference: 'PJ-0018' },
 ];
 
-const serviceCalendarData = [
-  { id: 'srv1', title: 'Aarogya Steam Chamber Check', date: new Date().toISOString().slice(0, 10), start: '10:00', end: '11:30', kind: 'service', owner: 'Udit Sharma', department: 'Service', reference: 'SR-0046' },
-];
-
 const projectsTimelineData = {
   from: '2026-09-21',
   to: '2026-12-20',
@@ -652,10 +701,11 @@ crmRouter.get('/calendar/service', async (_req, res) => {
     if (existing && Array.isArray(existing.data) && existing.data.length > 0) {
       return successResponse(res, existing.data, 'Service calendar retrieved from database');
     }
+    return successResponse(res, existing?.data || [], 'Service calendar retrieved');
   } catch (err: any) {
     console.warn('[CRM Calendar] Error querying service calendar from DB:', err?.message);
   }
-  return successResponse(res, serviceCalendarData, 'Service calendar retrieved');
+  return successResponse(res, [], 'Service calendar retrieved');
 });
 crmRouter.get('/reports/catalog', async (_req, res) => {
   try {
