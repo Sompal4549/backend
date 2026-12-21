@@ -1,0 +1,10 @@
+{"level":"error","message":"AI Calling: bulk calling failed: connection <monitor> to 159.41.181.102:27017 closed","timestamp":"2026-12-16 11:35:24"}
+{"level":"error","message":"AI Calling: bulk calling failed: connection timed out","timestamp":"2026-12-16 11:35:54"}
+{"level":"error","message":"AI Calling: bulk calling failed: connection timed out","timestamp":"2026-12-16 11:36:24"}
+{"level":"error","message":"AI Calling: bulk calling failed: connection 42 to 159.41.181.102:27017 closed","timestamp":"2026-12-16 11:40:43"}
+{"level":"error","message":"AI Calling: bulk calling failed: connection timed out","timestamp":"2026-12-16 11:42:01"}
+{"level":"error","message":"AI Calling: bulk calling failed: connection <monitor> to 159.41.181.102:27017 closed","timestamp":"2026-12-16 11:43:24"}
+{"level":"error","message":"AI Calling: bulk calling failed: getaddrinfo ENOTFOUND ac-qnspc3f-shard-00-02.3x4tpe6.mongodb.net","timestamp":"2026-12-16 11:48:58"}
+{"level":"error","message":"AI Calling: bulk calling failed: getaddrinfo ENOTFOUND ac-qnspc3f-shard-00-02.3x4tpe6.mongodb.net","timestamp":"2026-12-16 11:49:24"}
+{"level":"error","message":"AI Calling: bulk calling failed: connection timed out","timestamp":"2026-12-16 11:49:54"}
+{"level":"error","message":"AI Calling: bulk calling failed: connect ETIMEDOUT 159.41.181.102:27017","timestamp":"2026-12-16 11:50:24"}

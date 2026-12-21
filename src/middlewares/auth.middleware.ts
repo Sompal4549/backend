@@ -27,14 +27,14 @@ export const authMiddleware = async (req: AuthRequest, res: Response, next: Next
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      if (process.env.NODE_ENV !== 'production') {
-        const devUser = await UserModel.findOne({ role: { $in: [ROLE.ADMIN, ROLE.SUPERADMIN] } });
-        if (devUser) {
-          req.user = devUser;
-          return next();
-        }
+    if (process.env.ENABLE_DEV_AUTH_FALLBACK === 'true') {
+      const devUser = await UserModel.findOne({ role: { $in: [ROLE.ADMIN, ROLE.SUPERADMIN] } });
+      if (devUser) {
+        req.user = devUser;
+        return next();
       }
-      errorResponse(res, 'Authorization token required', 401);
+    }
+    errorResponse(res, 'Authorization token required', 401);
       return;
     }
 
@@ -43,7 +43,7 @@ export const authMiddleware = async (req: AuthRequest, res: Response, next: Next
     try {
       payload = jwt.verify(token, config.jwtAccessSecret) as { userId?: string; leadId?: string; role?: string };
     } catch (err) {
-      if (process.env.NODE_ENV !== 'production') {
+      if (process.env.ENABLE_DEV_AUTH_FALLBACK === 'true') {
         const decoded = jwt.decode(token) as { userId?: string; leadId?: string; role?: string } | null;
         if (decoded?.userId || decoded?.leadId) {
           payload = decoded;
@@ -83,7 +83,7 @@ export const authMiddleware = async (req: AuthRequest, res: Response, next: Next
     // Admin/Superadmin token
     const user = await UserModel.findById(payload.userId).select('+refreshToken');
     if (!user) {
-      if (process.env.NODE_ENV !== 'production') {
+      if (process.env.ENABLE_DEV_AUTH_FALLBACK === 'true') {
         const devUser = await UserModel.findOne({ role: { $in: [ROLE.ADMIN, ROLE.SUPERADMIN] } });
         if (devUser) {
           req.user = devUser;

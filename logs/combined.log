@@ -4,3 +4,38 @@
 {"level":"info","message":"Swati website knowledge rebuilt: {\"site\":\"https://ensis.in\",\"pages\":70,\"passages\":97,\"embedded\":97,\"removed\":0}","timestamp":"2026-12-08 19:27:20"}
 {"level":"info","message":"Swati: Ensis catalogue read (29306 characters)","timestamp":"2026-12-09 11:58:58"}
 {"level":"info","message":"Swati: Ensis catalogue read (29306 characters)","timestamp":"2026-12-09 12:46:12"}
+{"level":"info","message":"Shilpa Sharma: Ensis catalogue read (29306 characters)","timestamp":"2026-12-16 09:39:55"}
+{"level":"warn","message":"Shilpa Sharma website: could not read /prodcuts/bronze-bowl-with-handle: fetch failed","timestamp":"2026-12-16 09:40:51"}
+{"level":"warn","message":"Shilpa Sharma website: could not read /prodcuts/bronze-nasya-yantra-small-product: fetch failed","timestamp":"2026-12-16 09:40:51"}
+{"level":"warn","message":"Shilpa Sharma website: could not read /prodcuts/bronze-ghati-yantra-product: fetch failed","timestamp":"2026-12-16 09:40:51"}
+{"level":"info","message":"Shilpa Sharma website knowledge rebuilt: {\"site\":\"https://ensis.in\",\"pages\":67,\"passages\":94,\"embedded\":94,\"removed\":228}","timestamp":"2026-12-16 09:41:00"}
+{"level":"info","message":"Shilpa Sharma: Ensis catalogue read (29306 characters)","timestamp":"2026-12-16 11:18:38"}
+{"level":"warn","message":"Callback sweep failed: connection 35 to 159.41.181.102:27017 closed","timestamp":"2026-12-16 11:35:12"}
+{"level":"error","message":"AI Calling: bulk calling failed: connection <monitor> to 159.41.181.102:27017 closed","timestamp":"2026-12-16 11:35:24"}
+{"level":"warn","message":"Chatbot settings could not be read: connection timed out","timestamp":"2026-12-16 11:35:53"}
+{"level":"warn","message":"Service keys could not be read: connection timed out","timestamp":"2026-12-16 11:35:53"}
+{"level":"warn","message":"Cartesia Keys could not be read: connection timed out","timestamp":"2026-12-16 11:35:53"}
+{"level":"error","message":"AI Calling: bulk calling failed: connection timed out","timestamp":"2026-12-16 11:35:54"}
+{"level":"error","message":"AI Calling: bulk calling failed: connection timed out","timestamp":"2026-12-16 11:36:24"}
+{"level":"error","message":"AI Calling: bulk calling failed: connection 42 to 159.41.181.102:27017 closed","timestamp":"2026-12-16 11:40:43"}
+{"level":"warn","message":"Callback sweep failed: connection 42 to 159.41.181.102:27017 closed","timestamp":"2026-12-16 11:40:53"}
+{"level":"warn","message":"Chatbot settings could not be read: connection 42 to 159.41.181.102:27017 closed","timestamp":"2026-12-16 11:40:53"}
+{"level":"warn","message":"Service keys could not be read: connection 42 to 159.41.181.102:27017 closed","timestamp":"2026-12-16 11:40:53"}
+{"level":"warn","message":"Cartesia Keys could not be read: connection 42 to 159.41.181.102:27017 closed","timestamp":"2026-12-16 11:40:53"}
+{"level":"error","message":"AI Calling: bulk calling failed: connection timed out","timestamp":"2026-12-16 11:42:01"}
+{"level":"warn","message":"Chatbot settings could not be read: connection 45 to 159.41.181.102:27017 closed","timestamp":"2026-12-16 11:43:12"}
+{"level":"warn","message":"Callback sweep failed: connection <monitor> to 159.41.181.102:27017 closed","timestamp":"2026-12-16 11:43:14"}
+{"level":"error","message":"AI Calling: bulk calling failed: connection <monitor> to 159.41.181.102:27017 closed","timestamp":"2026-12-16 11:43:24"}
+{"level":"warn","message":"Shilpa Sharma: couldn't read the About Us team, keeping the last one (getaddrinfo ENOTFOUND ac-qnspc3f-shard-00-02.3x4tpe6.mongodb.net)","timestamp":"2026-12-16 11:48:58"}
+{"level":"warn","message":"Enquiry sweep failed: getaddrinfo ENOTFOUND ac-qnspc3f-shard-00-02.3x4tpe6.mongodb.net","timestamp":"2026-12-16 11:48:58"}
+{"level":"warn","message":"Callback sweep failed: getaddrinfo ENOTFOUND ac-qnspc3f-shard-00-02.3x4tpe6.mongodb.net","timestamp":"2026-12-16 11:48:58"}
+{"level":"warn","message":"Chatbot settings could not be read: getaddrinfo ENOTFOUND ac-qnspc3f-shard-00-02.3x4tpe6.mongodb.net","timestamp":"2026-12-16 11:48:58"}
+{"level":"warn","message":"Service keys could not be read: getaddrinfo ENOTFOUND ac-qnspc3f-shard-00-02.3x4tpe6.mongodb.net","timestamp":"2026-12-16 11:48:58"}
+{"level":"warn","message":"Cartesia Keys could not be read: getaddrinfo ENOTFOUND ac-qnspc3f-shard-00-02.3x4tpe6.mongodb.net","timestamp":"2026-12-16 11:48:58"}
+{"level":"error","message":"AI Calling: bulk calling failed: getaddrinfo ENOTFOUND ac-qnspc3f-shard-00-02.3x4tpe6.mongodb.net","timestamp":"2026-12-16 11:48:58"}
+{"level":"error","message":"AI Calling: bulk calling failed: getaddrinfo ENOTFOUND ac-qnspc3f-shard-00-02.3x4tpe6.mongodb.net","timestamp":"2026-12-16 11:49:24"}
+{"level":"warn","message":"Chatbot settings could not be read: connection timed out","timestamp":"2026-12-16 11:49:53"}
+{"level":"warn","message":"Service keys could not be read: connection timed out","timestamp":"2026-12-16 11:49:53"}
+{"level":"warn","message":"Cartesia Keys could not be read: connection timed out","timestamp":"2026-12-16 11:49:53"}
+{"level":"error","message":"AI Calling: bulk calling failed: connection timed out","timestamp":"2026-12-16 11:49:54"}
+{"level":"error","message":"AI Calling: bulk calling failed: connect ETIMEDOUT 159.41.181.102:27017","timestamp":"2026-12-16 11:50:24"}

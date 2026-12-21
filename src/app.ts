@@ -4,6 +4,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import compression from 'compression';
+import rateLimit from 'express-rate-limit';
 import path from 'path';
 import { config } from './config/app.config';
 import './plugins/activity-log.plugin';
@@ -113,6 +114,17 @@ export const createApp = () => {
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     })
   );
+
+  // ─── Global Rate Limiting ───────────────────────────────────────────────────
+  // Applies to all requests; auth-heavy routes can add a stricter local limiter.
+  const globalLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: Number(process.env.GLOBAL_RATE_LIMIT_MAX || '1000'),
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, statusCode: 429, message: 'Too many requests, please try again later.' },
+  });
+  app.use(globalLimiter);
 
   // ─── Rate Limiting ──────────────────────────────────────────────────────────
   // ─── Security Headers ───────────────────────────────────────────────────────
