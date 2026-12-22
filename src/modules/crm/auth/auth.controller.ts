@@ -3,6 +3,7 @@ import speakeasy from 'speakeasy';
 import qrcode from 'qrcode';
 import jwt from 'jsonwebtoken';
 import { AppError } from '../../../utils/app-error';
+import { config } from '../../../config/app.config';
 import { UserModel } from '../../../models/user.model';
 import { crmAuthService } from './auth.service';
 
@@ -13,12 +14,19 @@ export const crmAuthController = {
       const { email, password, totpCode } = req.body;
       const result = await crmAuthService.login(email, password, totpCode);
 
-      if (result.requiresTwoFactor) {
+      if (result.requiresTwoFactor || result.twoFactorSetupRequired) {
+        const tempToken =
+          result.tempToken ||
+          jwt.sign(
+            { id: result.admin!.id, role: result.admin!.role, isTemp2FA: true },
+            config.jwtAccessSecret,
+            { expiresIn: '5m' }
+          );
         let qrCode: string | undefined;
         let manualKey: string | undefined;
 
         try {
-          const decoded = result.tempToken ? (jwt.decode(result.tempToken) as { id?: string } | null) : null;
+          const decoded = tempToken ? (jwt.decode(tempToken) as { id?: string } | null) : null;
           const user = decoded?.id
             ? await UserModel.findById(decoded.id).select('+twoFactorSecret')
             : await UserModel.findOne({ email: (email || '').toLowerCase().trim() }).select('+twoFactorSecret');
@@ -45,8 +53,8 @@ export const crmAuthController = {
 
         return res.status(200).json({
           ok: true,
-          challengeId: result.tempToken,
-          tempToken: result.tempToken,
+          challengeId: tempToken,
+          tempToken,
           maskedEmail: result.admin?.email || email || 'Authenticator App',
           requiresTwoFactor: true,
           ...(qrCode ? { qrCode, manualKey } : {}),

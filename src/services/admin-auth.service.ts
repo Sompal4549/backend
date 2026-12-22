@@ -183,6 +183,9 @@ export const verify2FAService = async (token: string, tempToken: string) => {
   if (!user.twoFactorVerified) {
     user.twoFactorVerified = true;
   }
+  if (!user.isTwoFactorEnabled) {
+    user.isTwoFactorEnabled = true;
+  }
 
   const accessToken = jwt.sign(
     { userId: user._id.toString(), id: user._id.toString(), role: user.role },
