@@ -479,7 +479,9 @@ export const dismissReview = asyncHandler(async (req: Request, res: Response) =>
 
 // GET /api/chat/config — published name, greetings and on/off for the website chat
 export const getPublicChatConfig = asyncHandler(async (_req: Request, res: Response) => {
-  res.setHeader("Cache-Control", "public, max-age=60");
+  // Checked again on every visit (an unchanged answer is a quick 304): a chatbot shown or hidden in admin → Chatbot
+  // Settings shows so at the next page load, not a minute later from the browser's copy
+  res.setHeader("Cache-Control", "no-cache");
   // The greeting saved in AI Training (only once the team has saved one)
   const [publicSettings, training] = await Promise.all([getPublicSettings(), getTrainingSettings().catch(() => null)]);
   const names = { en: publicSettings.name, hi: publicSettings.nameHi };

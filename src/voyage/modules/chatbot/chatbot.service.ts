@@ -4,7 +4,7 @@ import ChatbotConfig from "../../models/chat/ChatbotConfig.model";
 import KnowledgeSource from "../../models/chat/KnowledgeSource.model";
 import { env } from "../../config/env";
 import { BOT_NAME, BOT_NAME_HI, buildInstructions, GENERAL_MARKER, NO_ANSWER_MARKER, withBotName, type BotContext, type BotNames } from "../chat/chat.prompt";
-import { callLimits, chatBackgroundOf, holdMinutesOf, setSiteSettings, type SiteSettings } from "./chatbot.runtime";
+import { callLimits, chatBackgroundOf, chatbotShownOf, holdMinutesOf, setSiteSettings, type SiteSettings } from "./chatbot.runtime";
 export { DEFAULT_HOLD_MINUTES, holdMinutesOf, type SiteSettings } from "./chatbot.runtime";
 // pdf-parse has no type definitions (same import as the Udyam extraction service)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -164,7 +164,8 @@ const getLiveData = async () => {
 export const getPublicSettings = async () => {
   const { settings, data, site } = await getLiveData();
   return {
-    enabled: settings.enabled !== false,
+    // Off in the Manager, or hidden in admin → Chatbot Settings → Show on Website
+    enabled: settings.enabled !== false && chatbotShownOf(site),
     // A call on hold ends after this many minutes (admin → Chatbot Settings)
     holdMinutes: holdMinutesOf(site),
     // A call nobody talks in ends after this long (admin → Chatbot Settings)

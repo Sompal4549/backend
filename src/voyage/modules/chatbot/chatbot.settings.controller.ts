@@ -28,6 +28,7 @@ import {
   generalLimit,
   holdMinutesOf,
   chatBackgroundOf,
+  chatbotShownOf,
   fairUseSettings,
   offTopicAlertSettings,
   offTopicBlockSettings,
@@ -115,6 +116,8 @@ const settingsView = (doc: any) => {
     offTopicAlerts: offTopicAlertSettings(),
     // The website chat window's background: "default" (the ghat artwork) or "white"
     background: chatBackgroundOf(site),
+    // false = the chatbot is hidden on the website
+    showOnWebsite: chatbotShownOf(site),
     // What each setting is until it is saved (the .env, else built in), and what the server can use
     defaults: {
       name: BOT_NAME,
@@ -127,6 +130,7 @@ const settingsView = (doc: any) => {
       callback: DEFAULT_CALLBACK,
       generalLimit: DEFAULT_GENERAL_LIMIT,
       background: "default",
+      showOnWebsite: true,
       budget: DEFAULT_BUDGET,
       fairUse: DEFAULT_FAIR_USE,
       offTopicAlerts: DEFAULT_OFFTOPIC_ALERTS,
@@ -281,6 +285,7 @@ export const saveChatbotSettings = asyncHandler(async (req: Request, res: Respon
     };
   }
   if (body.background !== undefined) $set["site.look.background"] = body.background === "white" ? "white" : "default";
+  if (body.showOnWebsite !== undefined) $set["site.showOnWebsite"] = body.showOnWebsite !== false;
 
   // Shilpa Sharma's Module 31: the monthly budget (0 = no limit) and its protected reserve, who is emailed, and a visitor's day
   if (body.budget && typeof body.budget === "object") {

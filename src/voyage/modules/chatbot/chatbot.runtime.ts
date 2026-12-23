@@ -64,10 +64,13 @@ export type SiteSettings = {
   offTopicBlock?: { after?: number; minutes?: number };
   /** the chat window on the website: "default" = the cream ghat artwork, "white" = a plain white background */
   look?: { background?: ChatBackground };
+  /** false = the chatbot is hidden on the website (admin → Chatbot Settings → Show on Website); shown until saved */
+  showOnWebsite?: boolean;
 };
 
 export type ChatBackground = "default" | "white";
 export const chatBackgroundOf = (s?: SiteSettings): ChatBackground => (s?.look?.background === "white" ? "white" : "default");
+export const chatbotShownOf = (s?: SiteSettings): boolean => s?.showOnWebsite !== false;
 
 let site: SiteSettings = {};
 export const siteSettings = (): SiteSettings => site;
