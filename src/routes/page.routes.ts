@@ -7,6 +7,7 @@ import { asyncHandler } from '../utils/async-handler';
 import { AppError } from '../utils/app-error';
 import { successResponse } from '../utils/api-response';
 import Page from '../models/page.model';
+import { normalizeCityPages } from '../models/city-page.schema';
 import Settings from '../models/settings.model';
 import { ComponentContentModel } from '../models/component-content.model';
 import { mapItemsToAliases, preserveImageShapes } from '../utils/cms-items';
@@ -478,6 +479,41 @@ pageRouter.put(
     }
 
     successResponse(res, updatedPage, "Page settings updated");
+  })
+);
+
+pageRouter.put(
+  '/:slug/cities',
+  authMiddleware,
+  adminMiddleware,
+  asyncHandler(async (req: Request, res: Response) => {
+    const rawSlug = req.params.slug;
+    const candidates = resolveSlugCandidates(rawSlug);
+    const cities = normalizeCityPages(req.body?.cities);
+
+    let page = await Page.findOne({
+      isDeleted: { $ne: true },
+      $or: [
+        { slug: { $in: candidates } },
+        { configKey: rawSlug },
+        { pageName: new RegExp('^' + escapeRegex(rawSlug) + '$', 'i') },
+      ],
+    });
+
+    if (!page) {
+      const canonicalSlug = PAGE_SLUG_ALIASES[rawSlug.replace(/^\/+/, '')];
+      if (!canonicalSlug) throw new AppError(404, 'Page not found');
+      page = await Page.create({
+        pageName: rawSlug,
+        slug: canonicalSlug,
+        cities,
+      });
+    } else {
+      page.cities = cities;
+      await page.save();
+    }
+
+    successResponse(res, page.cities || [], 'City pages updated');
   })
 );
 

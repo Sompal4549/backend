@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { cityPageSchema, ICityPage } from './city-page.schema';
 
 export interface IPage extends Document {
   configKey?: string;
@@ -34,6 +35,7 @@ export interface IPage extends Document {
   };
   robots?: string;
   faqs?: Array<{ question: string; answer: string }>;
+  cities?: ICityPage[];
   isDeleted: boolean;
   deletedAt?: Date | null;
   deletedBy?: string | null;
@@ -68,6 +70,7 @@ const PageSchema: Schema = new Schema(
         answer: { type: String, required: true },
       },
     ],
+    cities: { type: [cityPageSchema], default: [] },
     isDeleted: { type: Boolean, default: false, index: true },
     deletedAt: { type: Date, default: null },
     deletedBy: { type: String, default: null },
