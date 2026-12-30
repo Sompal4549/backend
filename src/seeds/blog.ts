@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import dotenv from "dotenv";
+import dns from "dns";
 import { BlogModel } from "../models/blog.model";
 import { config } from "../config/app.config";
 
@@ -600,7 +601,17 @@ const blogs = [
 
 async function seedBlogs() {
   try {
-    await mongoose.connect(MONGODB_URI);
+    try {
+      await mongoose.connect(MONGODB_URI);
+    } catch (firstErr: unknown) {
+      const code = (firstErr as { code?: string })?.code;
+      if (MONGODB_URI.startsWith("mongodb+srv://") && (code === "ECONNREFUSED" || code === "ETIMEOUT" || code === "ENOTFOUND")) {
+        dns.setServers(["8.8.8.8", "1.1.1.1"]);
+        await mongoose.connect(MONGODB_URI);
+      } else {
+        throw firstErr;
+      }
+    }
     console.log("✅ Connected to MongoDB");
 
     for (const blog of blogs) {
