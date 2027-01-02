@@ -6,6 +6,7 @@ import morgan from 'morgan';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import path from 'path';
+import { randomUUID } from 'crypto';
 import { config } from './config/app.config';
 import './plugins/activity-log.plugin';
 import { authRouter } from './routes/auth.routes';
@@ -65,6 +66,8 @@ import { crmCreditNotesRouter } from './modules/crm/accounts/credit-notes.routes
 import { crmEstimatesRouter } from './modules/crm/quotations/estimates.routes';
 import { lazyInfraRouter } from './modules/infrastructure/infra.permissions';
 import { apiLimitsRouter } from './routes/api-limits.routes';
+import { aiUsageRouter } from './routes/ai-usage.routes';
+import { projectPlannerRouter } from './routes/project-planner.routes';
 import { mountVoyage } from './voyage';
 
 export const createApp = () => {
@@ -72,6 +75,14 @@ export const createApp = () => {
 
   // Behind Nginx / proxy — use the visitor's IP (X-Forwarded-For)
   app.set('trust proxy', 1);
+
+  app.disable('x-powered-by');
+
+  // X-Request-Id on every request
+  app.use((_req, res, next) => {
+    res.setHeader('X-Request-Id', randomUUID());
+    next();
+  });
 
   // HTTP request logging
   app.use(morgan('tiny'));
@@ -119,12 +130,22 @@ export const createApp = () => {
   // Applies to all requests; auth-heavy routes can add a stricter local limiter.
   const globalLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: Number(process.env.GLOBAL_RATE_LIMIT_MAX || '1000'),
+    max: Number(process.env.GLOBAL_RATE_LIMIT_MAX || '300'),
     standardHeaders: true,
     legacyHeaders: false,
     message: { success: false, statusCode: 429, message: 'Too many requests, please try again later.' },
   });
   app.use(globalLimiter);
+
+  // Cache-Control: no-store on all API routes
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
+  app.use('/api/v1', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
 
   // ─── Rate Limiting ──────────────────────────────────────────────────────────
   // ─── Security Headers ───────────────────────────────────────────────────────
@@ -152,7 +173,7 @@ export const createApp = () => {
   app.use(cookieParser());
   app.use(
     express.json({
-      limit: '50mb',
+      limit: '100kb',
       verify: (req: any, _res, buf) => {
         // Capture raw body for signature verification in webhooks
         req.rawBody = buf;
@@ -162,7 +183,10 @@ export const createApp = () => {
   app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
   // Serve static files and docs early to bypass logic middleware and prevent path mangling
-  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+  // Swagger UI is disabled in production
+  if (!config.isProduction) {
+    app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+  }
 
   // ─── Static Uploads ─────────────────────────────────────────────────────────
   const allowCrossOrigin = (_req: Request, res: Response, next: NextFunction) => {
@@ -228,23 +252,27 @@ export const createApp = () => {
   });
 
   // ─── NoSQL Injection Sanitizer ──────────────────────────────────────────────
-  // Strips MongoDB operator keys ($gt, $ne, ...) from body, query and params
+  // Rejects (HTTP 400) MongoDB operator keys ($, ., __proto__, constructor, prototype)
+  // across req.body, req.query and req.params.
+  const UNSAFE_KEY_PATTERN = /[.$]/;
+  const UNSAFE_KEY_NAMES = new Set(['__proto__', 'constructor', 'prototype']);
+
+  const hasUnsafeKeys = (obj: unknown): boolean => {
+    if (obj === null || typeof obj !== 'object') return false;
+    if (Array.isArray(obj)) return obj.some(hasUnsafeKeys);
+    const record = obj as Record<string, unknown>;
+    for (const key of Object.keys(record)) {
+      if (UNSAFE_KEY_NAMES.has(key) || UNSAFE_KEY_PATTERN.test(key)) return true;
+      if (hasUnsafeKeys(record[key])) return true;
+    }
+    return false;
+  };
+
   app.use((req, _res, next) => {
-    const clean = (obj: any): any => {
-      if (obj === null || typeof obj !== 'object') return obj;
-      if (Array.isArray(obj)) return obj.map(clean);
-      for (const key of Object.keys(obj)) {
-        if (key.startsWith('$')) {
-          delete obj[key];
-        } else {
-          obj[key] = clean(obj[key]);
-        }
-      }
-      return obj;
-    };
-    if (req.body) clean(req.body);
-    if (req.query) clean(req.query);
-    if (req.params) clean(req.params);
+    if (hasUnsafeKeys(req.body) || hasUnsafeKeys(req.query) || hasUnsafeKeys(req.params)) {
+      _res.status(400).json({ success: false, statusCode: 400, message: 'Invalid request field', timestamp: new Date().toISOString() });
+      return;
+    }
     next();
   });
 
@@ -323,6 +351,8 @@ export const createApp = () => {
   mountRoute('/credit-notes', crmCreditNotesRouter);
   mountRoute('/estimates', crmEstimatesRouter);
   mountRoute('/crm', crmRouter);
+  mountRoute('/ai-usage', aiUsageRouter);
+  mountRoute('/project-planner', projectPlannerRouter);
 
   app.get('/health', (_req, res) => {
     res.status(200).json({ status: 'ok' });
