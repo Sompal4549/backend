@@ -66,6 +66,7 @@ import { crmCreditNotesRouter } from './modules/crm/accounts/credit-notes.routes
 import { crmEstimatesRouter } from './modules/crm/quotations/estimates.routes';
 import { lazyInfraRouter } from './modules/infrastructure/infra.permissions';
 import { apiLimitsRouter } from './routes/api-limits.routes';
+import { aiUsageRouter } from './routes/ai-usage.routes';
 import { projectPlannerRouter } from './routes/project-planner.routes';
 import { mountVoyage } from './voyage';
 
@@ -350,6 +351,7 @@ export const createApp = () => {
   mountRoute('/credit-notes', crmCreditNotesRouter);
   mountRoute('/estimates', crmEstimatesRouter);
   mountRoute('/crm', crmRouter);
+  mountRoute('/ai-usage', aiUsageRouter);
   mountRoute('/project-planner', projectPlannerRouter);
 
   app.get('/health', (_req, res) => {
